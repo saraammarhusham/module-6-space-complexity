@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A_TM is Undecidable — Interactive Lecture</title>
+
+<!-- Google fonts: Space Mono for headers/tape motif, Source Serif 4 for reading body, JetBrains Mono for math/code -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ TOP BAR: title, narration controls, theme toggle ============ -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-tape">A_TM</span>
+      <div class="brand-text">
+        <h1>Why A<sub>TM</sub> is Undecidable</h1>
+        <p class="byline">Created by <strong>Sarah Alzaidi</strong> · BCS 402 Computability &amp; Complexity</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="narration-controls" role="group" aria-label="Voice narration controls">
+        <button id="narrate-btn" class="ctrl-btn" aria-pressed="false" title="Read this section aloud">
+          <span class="icon">🔊</span><span class="lbl">Narrate section</span>
+        </button>
+        <button id="narrate-stop" class="ctrl-btn ghost" title="Stop narration">
+          <span class="icon">⏹</span><span class="lbl">Stop</span>
+        </button>
+        <label class="rate-label" for="rate-slider">Speed</label>
+        <input type="range" id="rate-slider" min="0.6" max="1.6" step="0.1" value="1" aria-label="Narration speed">
+      </div>
+      <button id="theme-toggle" class="ctrl-btn ghost" title="Toggle light / dark mode">
+        <span class="icon">☾</span><span class="lbl">Theme</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- progress / navigation dots -->
+  <nav class="progress-nav" aria-label="Lecture sections">
+    <ol id="progress-list">
+      <li><a href="#sec-intro" data-idx="0"><span class="dot"></span>Tape</a></li>
+      <li><a href="#sec-tm" data-idx="1"><span class="dot"></span>Turing Machine</a></li>
+      <li><a href="#sec-atm" data-idx="2"><span class="dot"></span>A_TM</a></li>
+      <li><a href="#sec-rec-dec" data-idx="3"><span class="dot"></span>Recognizable vs Decidable</a></li>
+      <li><a href="#sec-h" data-idx="4"><span class="dot"></span>The Fake Decider H</a></li>
+      <li><a href="#sec-d" data-idx="5"><span class="dot"></span>Building D</a></li>
+      <li><a href="#sec-self" data-idx="6"><span class="dot"></span>Self-Reference</a></li>
+      <li><a href="#sec-anim" data-idx="7"><span class="dot"></span>Proof Animation</a></li>
+      <li><a href="#sec-formal" data-idx="8"><span class="dot"></span>Formal Proof</a></li>
+      <li><a href="#sec-conclusion" data-idx="9"><span class="dot"></span>Conclusion</a></li>
+      <li><a href="#sec-glossary" data-idx="10"><span class="dot"></span>Glossary</a></li>
+    </ol>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ============ HERO / INTRO SECTION ============ -->
+  <section id="sec-intro" class="card hero" data-narrate="true">
+    <p class="narrate-text">
+      Welcome. This lecture answers one question: can a computer program ever check,
+      perfectly and in general, whether another program will accept a given input?
+      The answer is no — and the reason is one of the most beautiful arguments in
+      computer science: the proof that the language A T M is undecidable. We will
+      build that proof slowly, in plain language first, then formally.
+    </p>
+
+    <h2>One tape. One question. No escape.</h2>
+    <p>
+      Imagine a single strip of tape, divided into cells, each holding a symbol.
+      A <strong>Turing machine</strong> reads and writes on this tape, moving a head
+      left and right, changing its internal state, forever — or until it decides to
+      <span class="tag accept">accept</span> or <span class="tag reject">reject</span>.
+    </p>
+
+    <!-- signature element: an infinite "flip-flop" tape strip teaser -->
+    <div class="tape-strip" aria-hidden="true">
+      <div class="tape-cell" style="--d:0"></div>
+      <div class="tape-cell" style="--d:1"></div>
+      <div class="tape-cell" style="--d:2"></div>
+      <div class="tape-cell head" style="--d:3">H</div>
+      <div class="tape-cell flipper" style="--d:4">?</div>
+      <div class="tape-cell" style="--d:5"></div>
+      <div class="tape-cell" style="--d:6"></div>
+      <div class="tape-cell" style="--d:7"></div>
+    </div>
+
+    <p>
+      The question we'll formalize is:
+    </p>
+    <div class="math-block">
+      A<sub>TM</sub> = { ⟨M, w⟩ : M is a Turing machine and M accepts input w }
+    </div>
+    <p>
+      We'll prove that <em>no algorithm</em> can answer this question correctly for
+      every possible ⟨M, w⟩ — not because we haven't found a clever enough algorithm
+      yet, but because <strong>no such algorithm can exist, ever</strong>.
+    </p>
+  </section>
+
+  <!-- ============ SECTION 1: Background on Turing Machines ============ -->
+  <section id="sec-tm" class="card" data-narrate="true">
+    <span class="eyebrow">Background</span>
+    <h2>What is a Turing Machine?</h2>
+    <p class="narrate-text">
+      A Turing machine is like an idealized computer with an infinitely long memory
+      tape. It has a read-write head sitting over one cell of the tape, and an
+      internal state that tells it what to do next. At every step, the machine
+      looks at the symbol under its head, consults its rules — called transition
+      rules — and based on the current state and that symbol, it writes a new
+      symbol, moves the head left or right, and switches to a new state. The input
+      to the machine is written on the tape, and we call that input w. A Turing
+      machine processing input w can do one of three things: it can accept w, it
+      can reject w, or it can loop forever, never making up its mind. Finally, the
+      notation angle-bracket M comma w angle-bracket means an encoded description of
+      both the machine M and its input w, written down as a single string — for
+      example, as one long sequence of symbols that another machine could read.
+    </p>
+
+    <div class="grid-3">
+      <div class="mini-card">
+        <h3>Tape, Head, States</h3>
+        <p>Think of an idealized computer: an infinite strip of memory (the
+        <strong>tape</strong>), a movable <strong>head</strong> that reads and
+        writes one cell at a time, and a finite set of internal
+        <strong>states</strong> that act like "modes" the machine can be in.</p>
+      </div>
+      <div class="mini-card">
+        <h3>Transition Rules</h3>
+        <p>A table of rules: <em>"If you're in state q reading symbol a, write
+        symbol b, move left/right, and go to state q′."</em> Follow these rules
+        step by step — that's the whole machine.</p>
+      </div>
+      <div class="mini-card">
+        <h3>Accept, Reject, or Loop</h3>
+        <p>Running on input <strong>w</strong>, the machine eventually
+        <span class="tag accept">accepts</span>, eventually
+        <span class="tag reject">rejects</span>, or runs
+        <span class="tag loop">forever</span> without deciding either way.</p>
+      </div>
+    </div>
+
+    <div class="baby-box">
+      <h4>Baby steps</h4>
+      <p>
+        ⟨M, w⟩ is just a way of writing "the machine M and the input w" as <em>one
+        single string of text</em> — like zipping a program and its input file into
+        one package so you can hand the whole thing to another program. That other
+        program can be a Turing machine too, and it can <strong>read this package
+        and simulate M running on w</strong>, step by step.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2: What is A_TM ============ -->
+  <section id="sec-atm" class="card" data-narrate="true">
+    <span class="eyebrow">The Language</span>
+    <h2>What is A<sub>TM</sub>?</h2>
+    <p class="narrate-text">
+      A T M is defined as the set of all encoded pairs angle-bracket M comma w
+      angle-bracket such that M is a Turing machine and M accepts w. In plain
+      words, A T M asks one simple yes-or-no question: given a description of a
+      machine and an input, will that machine accept that input? If your answer to
+      this question is always correct, no matter which machine or input someone
+      hands you, then you have solved A T M.
+    </p>
+
+    <div class="math-block">
+      A<sub>TM</sub> = { ⟨M, w⟩ : M accepts w }
+    </div>
+
+    <div class="baby-box">
+      <h4>Baby steps</h4>
+      <p>
+        Picture a giant box of envelopes. Each envelope contains a description of
+        some program <em>and</em> some input for it. A T M is the pile of envelopes
+        where, if you actually ran the program on the input, it would say
+        <span class="tag accept">"yes, I accept"</span>. The question is:
+        <strong>can a single machine sort every possible envelope into the right
+        pile — without actually running each program forever to find out?</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3: Recognizable vs Decidable ============ -->
+  <section id="sec-rec-dec" class="card" data-narrate="true">
+    <span class="eyebrow">Key Distinction</span>
+    <h2>Recognizable vs. Decidable</h2>
+    <p class="narrate-text">
+      A T M is recognizable, because we can build a machine that simulates M running
+      on w. If M accepts w, our simulator will eventually see that acceptance and
+      can accept too. But if M rejects w, or — worse — loops forever on w, our
+      simulator might also run forever, never telling us "no." Decidable is a much
+      stronger requirement: a decidable language needs an algorithm that always
+      halts, on every input, and always gives the correct yes or no answer. Being
+      recognizable only guarantees a correct "yes" eventually; it does not guarantee
+      a correct, halting "no."
+    </p>
+
+    <div class="grid-2">
+      <div class="mini-card good">
+        <h3>Recognizable ✅</h3>
+        <p>Simulate M on w. If M accepts, we eventually see "accept" and can
+        confidently say "yes, ⟨M,w⟩ ∈ A<sub>TM</sub>".</p>
+        <p class="note">Problem: if M loops forever, our simulator loops forever
+        too — we never get to say "no."</p>
+      </div>
+      <div class="mini-card bad">
+        <h3>Decidable ❌ (this is the claim we'll break)</h3>
+        <p>A decider must <strong>always halt</strong> — on every ⟨M,w⟩ — and
+        output the <em>correct</em> accept or reject.</p>
+        <p class="note">No "maybe," no infinite loops, ever — for <em>any</em> M
+        and w you could possibly feed it.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4: The Fake Decider H ============ -->
+  <section id="sec-h" class="card" data-narrate="true">
+    <span class="eyebrow">The Setup</span>
+    <h2>The Fake Decider H</h2>
+    <p class="narrate-text">
+      Now we begin a proof by contradiction. Suppose, for the sake of argument, that
+      A T M actually is decidable — that there exists some Turing machine H that
+      decides it. H takes as input the encoded pair angle-bracket M comma w
+      angle-bracket. If M accepts w, then H accepts. If M does not accept w —
+      meaning M rejects w or loops forever — then H rejects. Crucially, H is a
+      decider, so H always halts. It never loops. It always gives a definite
+      yes-or-no answer, no matter what ⟨M, w⟩ we give it. This H is our "perfect
+      predictor," and we are about to show that it cannot actually exist.
+    </p>
+
+    <div class="proof-actor">
+      <div class="actor-box h-box">
+        <span class="actor-label">H</span>
+        <span class="actor-sub">"Perfect decider?"</span>
+      </div>
+      <div class="actor-arrow">⟵ ⟨M, w⟩</div>
+    </div>
+
+    <ul class="spec-list">
+      <li><strong>H(⟨M, w⟩)</strong> accepts &nbsp;⟺&nbsp; M accepts w</li>
+      <li><strong>H(⟨M, w⟩)</strong> rejects &nbsp;⟺&nbsp; M does not accept w</li>
+      <li><strong>H always halts.</strong> No exceptions. No loops. Ever.</li>
+    </ul>
+
+    <div class="baby-box">
+      <h4>Baby steps</h4>
+      <p>
+        Imagine H is a magic oracle that, for <em>any</em> program and <em>any</em>
+        input, instantly and correctly tells you "yes it would accept" or "no it
+        would not." Sounds useful, right? Hold that thought — we're about to ask H a
+        question it cannot honestly answer.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5: Building D ============ -->
+  <section id="sec-d" class="card" data-narrate="true">
+    <span class="eyebrow">The Twist</span>
+    <h2>Build the Contradiction Machine D</h2>
+    <p class="narrate-text">
+      Using H as a building block, we construct a brand new machine, D. D takes as
+      input the encoded description of a single machine, angle-bracket M
+      angle-bracket. D's job is to run H on the pair angle-bracket M comma angle-
+      bracket M angle-bracket — that is, D feeds M its own description as the input.
+      Then D looks at what H says and does the exact opposite. If H accepts —
+      meaning M accepts its own description — then D rejects. If H rejects —
+      meaning M does not accept its own description — then D accepts. A simple way
+      to remember this: D asks H what M does when M is given its own code as input,
+      and then D does the opposite.
+    </p>
+
+    <div class="proof-actor">
+      <div class="actor-box d-box">
+        <span class="actor-label">D</span>
+        <span class="actor-sub">on input ⟨M⟩</span>
+      </div>
+      <div class="actor-arrow">runs ⟶</div>
+      <div class="actor-box h-box small">
+        <span class="actor-label">H</span>
+        <span class="actor-sub">on ⟨M, ⟨M⟩⟩</span>
+      </div>
+    </div>
+
+    <ul class="spec-list">
+      <li>If <strong>H</strong> accepts ⟨M, ⟨M⟩⟩ &nbsp;→&nbsp; <strong>D rejects</strong></li>
+      <li>If <strong>H</strong> rejects ⟨M, ⟨M⟩⟩ &nbsp;→&nbsp; <strong>D accepts</strong></li>
+    </ul>
+
+    <div class="memory-line">
+      "D asks H what M does on M's own code, then does the opposite."
+    </div>
+
+    <div class="baby-box">
+      <h4>Baby steps</h4>
+      <p>
+        D is a <strong>rebel</strong>. Hand D any program's description, and D asks
+        the all-knowing H, "would this program accept its own description as
+        input?" Whatever H says, D defiantly does the reverse. D is built entirely
+        out of "no" — it exists purely to contradict whatever prediction H makes.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 6: Self-Reference D(D) ============ -->
+  <section id="sec-self" class="card" data-narrate="true">
+    <span class="eyebrow">The Trap</span>
+    <h2>The Self-Reference Step</h2>
+    <p class="narrate-text">
+      Here is the final twist. D is itself a Turing machine, so it has its own
+      encoded description, angle-bracket D angle-bracket. Nothing stops us from
+      running D on its own description — that is, computing D of angle-bracket D
+      angle-bracket. Let's think through both possible outcomes. Suppose D accepts
+      angle-bracket D angle-bracket. By the way D was built, D accepts only when H
+      rejects — so this means H rejected angle-bracket D comma angle-bracket D
+      angle-bracket angle-bracket, which means, by H's own definition, D does not
+      accept angle-bracket D angle-bracket. But we just said D does accept it. That's
+      a direct contradiction. Now suppose instead D rejects angle-bracket D
+      angle-bracket. By the way D was built, D rejects only when H accepts — so H
+      accepted angle-bracket D comma angle-bracket D angle-bracket angle-bracket,
+      which means D does accept angle-bracket D angle-bracket. Again, a direct
+      contradiction. Either way — accept or reject — we reach an impossible
+      situation.
+    </p>
+
+    <div class="self-ref-box">
+      <div class="self-ref-row">
+        <span class="self-ref-label">If D(⟨D⟩) accepts</span>
+        <span class="self-ref-arrow">⟹</span>
+        <span class="self-ref-result">then by construction D(⟨D⟩) rejects</span>
+        <span class="contradiction-mark">✗ contradiction</span>
+      </div>
+      <div class="self-ref-row">
+        <span class="self-ref-label">If D(⟨D⟩) rejects</span>
+        <span class="self-ref-arrow">⟹</span>
+        <span class="self-ref-result">then by construction D(⟨D⟩) accepts</span>
+        <span class="contradiction-mark">✗ contradiction</span>
+      </div>
+    </div>
+
+    <div class="baby-box">
+      <h4>Baby steps</h4>
+      <p>
+        It's like asking a rebel, "will you do what I say?" If they say yes, they
+        must do it — but the rebel's whole nature is to refuse. If they say no, then
+        they've actually obeyed by refusing — but refusing was supposed to be a "no."
+        There's <strong>no consistent answer</strong>. D asking about itself breaks
+        the entire system.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 7: Animated Proof Visualization ============ -->
+  <section id="sec-anim" class="card" data-narrate="true">
+    <span class="eyebrow">Watch It Happen</span>
+    <h2>Animated Proof Visualization</h2>
+    <p class="narrate-text">
+      This animation walks through the proof step by step. Watch as H is challenged
+      to predict what D will do, D flips H's answer, and finally D is run on its own
+      description — sending the whole system into an endless accept-reject loop,
+      which is exactly the contradiction we predicted.
+    </p>
+
+    <div class="anim-wrapper">
+      <svg id="proof-svg" viewBox="0 0 760 320" role="img" aria-label="Animated diagram of the A_TM undecidability proof">
+        <!-- Boxes -->
+        <g id="box-H" class="proof-box">
+          <rect x="60" y="40" width="150" height="80" rx="10"></rect>
+          <text x="135" y="75" class="box-title">H</text>
+          <text x="135" y="98" class="box-sub">decider for A_TM</text>
+        </g>
+
+        <g id="box-D" class="proof-box">
+          <rect x="320" y="40" width="150" height="80" rx="10"></rect>
+          <text x="395" y="75" class="box-title">D</text>
+          <text x="395" y="98" class="box-sub">runs H, flips answer</text>
+        </g>
+
+        <g id="box-result" class="proof-box">
+          <rect x="580" y="40" width="150" height="80" rx="10"></rect>
+          <text x="655" y="75" class="box-title" id="result-title">?</text>
+          <text x="655" y="98" class="box-sub">D's output</text>
+        </g>
+
+        <!-- input label -->
+        <text id="input-label" x="395" y="180" class="flow-label" text-anchor="middle">D's input: ⟨M⟩</text>
+
+        <!-- arrows -->
+        <path id="arrow-in-d" class="flow-arrow" d="M210,80 H320" marker-end="url(#arrowhead)"></path>
+        <path id="arrow-d-h" class="flow-arrow" d="M395,40 V20 H135 V40" marker-end="url(#arrowhead)"></path>
+        <path id="arrow-d-out" class="flow-arrow" d="M470,80 H580" marker-end="url(#arrowhead)"></path>
+
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" class="arrowhead-fill"></path>
+          </marker>
+        </defs>
+
+        <!-- bottom: contradiction loop, hidden until final step -->
+        <g id="loop-group" opacity="0">
+          <text x="380" y="240" class="flow-label" text-anchor="middle">Now feed D its own description: ⟨D⟩</text>
+          <rect x="270" y="255" width="240" height="50" rx="10" class="loop-box"></rect>
+          <text id="loop-text" x="390" y="287" class="box-title loop-text" text-anchor="middle">ACCEPT</text>
+        </g>
+      </svg>
+
+      <div class="anim-controls" role="group" aria-label="Animation controls">
+        <button id="anim-play" class="ctrl-btn primary">▶ Play</button>
+        <button id="anim-pause" class="ctrl-btn">⏸ Pause</button>
+        <button id="anim-step" class="ctrl-btn">⏭ Step</button>
+        <button id="anim-reset" class="ctrl-btn ghost">⟲ Reset</button>
+        <label class="rate-label" for="anim-speed">Speed</label>
+        <input type="range" id="anim-speed" min="0.5" max="2" step="0.25" value="1" aria-label="Animation speed">
+      </div>
+
+      <div id="anim-caption" class="anim-caption" aria-live="polite">
+        Press Play to begin the animated walkthrough.
+      </div>
+    </div>
+
+    <div class="conclusion-card" id="anim-conclusion" hidden>
+      <p>Both possible answers contradict themselves — therefore
+      <strong>A<sub>TM</sub> is undecidable.</strong></p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 8: Formal Proof ============ -->
+  <section id="sec-formal" class="card" data-narrate="true">
+    <span class="eyebrow">Formally</span>
+    <h2>Formal Proof</h2>
+    <p class="narrate-text">
+      Here is the entire argument written out formally, the way it would appear in a
+      textbook. Assume A T M is decidable by a decider H. Construct a machine D that,
+      on input angle-bracket M angle-bracket, runs H on angle-bracket M comma
+      angle-bracket M angle-bracket angle-bracket. If H accepts, D rejects; if H
+      rejects, D accepts. Now run D on angle-bracket D angle-bracket. If D accepts,
+      then H must have accepted, so D rejects — a contradiction. If D rejects, then H
+      must have rejected, so D accepts — also a contradiction. Both cases are
+      contradictions. Therefore H cannot exist, and A T M is undecidable.
+    </p>
+
+    <div class="formal-box">
+      <p>
+        Assume <strong>A<sub>TM</sub></strong> is decidable by a decider
+        <strong>H</strong>. Construct a machine <strong>D</strong> that, on input
+        ⟨M⟩, runs <strong>H</strong> on ⟨M, ⟨M⟩⟩.
+      </p>
+      <p>
+        If <strong>H</strong> accepts, <strong>D</strong> rejects; if
+        <strong>H</strong> rejects, <strong>D</strong> accepts.
+      </p>
+      <p>
+        Now run <strong>D</strong> on ⟨D⟩.
+      </p>
+      <p>
+        If <strong>D</strong> accepts ⟨D⟩, then <strong>H</strong> must have
+        accepted ⟨D, ⟨D⟩⟩, so by construction <strong>D</strong> rejects ⟨D⟩ —
+        contradiction.
+      </p>
+      <p>
+        If <strong>D</strong> rejects ⟨D⟩, then <strong>H</strong> must have
+        rejected ⟨D, ⟨D⟩⟩, so by construction <strong>D</strong> accepts ⟨D⟩ —
+        contradiction.
+      </p>
+      <p class="formal-qed">
+        Both cases are contradictions. Therefore <strong>H</strong> cannot exist,
+        and <strong>A<sub>TM</sub> is undecidable.</strong> ∎
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 9: Conclusion ============ -->
+  <section id="sec-conclusion" class="card" data-narrate="true">
+    <span class="eyebrow">Wrapping Up</span>
+    <h2>Conclusion</h2>
+    <p class="narrate-text">
+      Let's step back. The contradiction we found came entirely from one assumption:
+      that a decider H for A T M exists. Every other step — building D, and running D
+      on its own description — followed logically and without issue. Since assuming
+      H exists leads inevitably to a contradiction, that assumption must be false.
+      Therefore, no decider for A T M exists. A T M is undecidable.
+    </p>
+
+    <div class="student-box">
+      <h4>Student-level summary</h4>
+      <ul>
+        <li><strong>H</strong> is a fake perfect predictor.</li>
+        <li><strong>D</strong> is a rebel machine that always does the opposite of
+        whatever H predicts.</li>
+        <li>When D is asked about <em>itself</em>, no answer can be consistent.</li>
+        <li>Therefore the perfect predictor H cannot exist.</li>
+      </ul>
+    </div>
+
+    <div class="final-conclusion">
+      <div class="math-block big">
+        A<sub>TM</sub> is undecidable.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 10: Glossary ============ -->
+  <section id="sec-glossary" class="card" data-narrate="true">
+    <span class="eyebrow">Reference</span>
+    <h2>Glossary</h2>
+    <p class="narrate-text">
+      Here is a glossary of every key term used in this lecture, for quick review.
+    </p>
+
+    <dl class="glossary">
+      <dt>Turing Machine</dt>
+      <dd>An idealized computer with an infinite tape, a read/write head, a finite
+      set of states, and transition rules describing how to move and what to
+      write.</dd>
+
+      <dt>Input w</dt>
+      <dd>The string written on the tape before the machine starts running — the
+      "data" the machine operates on.</dd>
+
+      <dt>Encoding ⟨M, w⟩</dt>
+      <dd>A single string that describes both a machine M and an input w, packaged
+      together so another machine can read and simulate them.</dd>
+
+      <dt>Recognizable</dt>
+      <dd>A language for which some machine accepts every string in the language
+      (eventually), but may loop forever on strings not in the language.</dd>
+
+      <dt>Decidable</dt>
+      <dd>A language for which some machine <em>always halts</em> and correctly
+      decides membership — yes or no, on every input.</dd>
+
+      <dt>Decider</dt>
+      <dd>A Turing machine that always halts with an accept or reject answer; never
+      loops forever.</dd>
+
+      <dt>Contradiction</dt>
+      <dd>A situation where two statements cannot both be true — used here to show
+      an assumption (that H exists) must be false.</dd>
+
+      <dt>Self-reference</dt>
+      <dd>Feeding a machine its own description as input — the key trick that turns
+      D's behavior back on itself.</dd>
+
+      <dt>A<sub>TM</sub></dt>
+      <dd>The language { ⟨M, w⟩ : M accepts w } — the set of machine/input pairs
+      where the machine accepts.</dd>
+    </dl>
+  </section>
+
+  <footer class="page-footer">
+    <p>
+      Inspired by Dr. Arash Kermani's <em>Computability &amp; Complexity</em>
+      interactive lecture tool.
+    </p>
+    <p>Created by <strong>Sarah Alzaidi</strong> · BCS 402 Computability &amp; Complexity</p>
+  </footer>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>

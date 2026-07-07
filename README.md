@@ -1,40 +1,27 @@
-# Module 6 Space Complexity Teaching Tool
+# A_TM Is Undecidable Interactive Lecture
 
-This repository contains a one-file HTML/CSS/JavaScript teaching tool for Module 6: Space Complexity, PSPACE, and PSPACE-complete games.
+This repository contains an interactive lecture page explaining why the language `A_TM` is undecidable.
 
-## What It Covers
+## Files
 
-- Time vs space complexity
-- O(1) extra space vs O(n) extra space
-- PSPACE and EXPSPACE
-- Savitch's Theorem
-- CANYIELD recursive reachability
-- TQBF / TRUE-QBF
-- Generalized Geography
-- PSPACE-complete problems
+- `index.html` - main lecture page
+- `style.css` - visual design and layout
+- `script.js` - narration controls, animations, and interaction logic
 
-## Main File
+## Topic
 
-Open the teaching tool here:
+The lecture walks through:
 
-```text
-outputs/index.html
-```
+- Turing machines
+- The language `A_TM`
+- Recognizable vs decidable languages
+- The fake decider `H`
+- Building the contradiction machine `D`
+- Self-reference
+- The formal undecidability proof
 
-It is fully self-contained and uses only vanilla HTML, CSS, and JavaScript. No external libraries are required.
+## How To View
 
-## How To Use
+Open `index.html` in a browser.
 
-1. Open `outputs/index.html` in a browser.
-2. Use the tabs to move through the module.
-3. Try the interactive visualizers:
-   - O(1) vs O(n) space examples
-   - CANYIELD recursion visualizer
-   - Generalized Geography mini-game
-   - Big Picture class tools
-
-## Notes
-
-- Designed for beginner-friendly explanations.
-- Uses simple language while keeping technical definitions accurate.
-- Built as a single-file teaching artifact for easy sharing and deployment.
+If GitHub Pages is enabled for this repository, the root `index.html` will serve as the site homepage.
