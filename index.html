@@ -1,0 +1,2526 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 6 · Space Complexity, PSPACE, and Games</title>
+  <style>
+    /* ============================================================
+       Light academic theme
+       ============================================================ */
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --paper: #ffffff;
+      --soft: #eef4ff;
+      --soft-2: #f8fafc;
+      --ink: #172033;
+      --muted: #5f6f86;
+      --line: #d9e3f2;
+      --blue: #2563eb;
+      --blue-2: #1d4ed8;
+      --blue-3: #dbeafe;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --amber: #b7791f;
+      --amber-soft: #fff7ed;
+      --shadow: 0 14px 38px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --serif: Georgia, "Times New Roman", serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(180deg, #ffffff 0%, var(--bg) 28rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    svg { display: block; width: 100%; height: auto; }
+
+    .wrap {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    /* ============================================================
+       Header and navigation
+       ============================================================ */
+    .hero {
+      padding: 34px 0 26px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(37, 99, 235, 0.10), transparent 42%),
+        #ffffff;
+    }
+
+    .eyebrow {
+      color: var(--blue-2);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 960px;
+      margin: 12px 0 10px;
+      font-family: var(--serif);
+      font-size: clamp(2.1rem, 5vw, 4.7rem);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 830px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.2rem);
+    }
+
+    .hero-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #bfd2ff;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #1e3a8a;
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .tabs-shell {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 0;
+    }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      color: #334155;
+      padding: 9px 13px;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover, .tab-btn:focus-visible {
+      border-color: var(--blue);
+      outline: none;
+    }
+
+    .tab-btn.active {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: white;
+    }
+
+    main { padding: 28px 0 56px; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .section-head {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0 22px;
+    }
+
+    h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(1.8rem, 4vw, 3.25rem);
+      line-height: 1.08;
+    }
+
+    .lead {
+      max-width: 860px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.06rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(340px, 0.86fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .lesson, .tool, .recap, .note-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .lesson { overflow: hidden; }
+
+    .part {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .part:last-child { border-bottom: 0; }
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 8px;
+      color: var(--blue-2);
+      font-size: 1.02rem;
+    }
+
+    h3 .num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--blue-3);
+      color: var(--blue-2);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    p { margin: 0 0 10px; }
+    p:last-child { margin-bottom: 0; }
+
+    .term {
+      color: #0f3f9b;
+      font-weight: 800;
+    }
+
+    .formula {
+      margin: 12px 0;
+      padding: 15px 16px;
+      overflow-x: auto;
+      border: 1px solid #bfd2ff;
+      border-left: 5px solid var(--blue);
+      border-radius: 12px;
+      background: #f8fbff;
+      color: #0f2f72;
+      font-family: var(--serif);
+      font-size: clamp(1.22rem, 2.6vw, 1.9rem);
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .exam {
+      border: 1px solid #bfdbfe;
+      border-left: 5px solid var(--blue);
+      border-radius: 12px;
+      background: var(--soft);
+      padding: 12px 14px;
+      color: #12336f;
+      font-weight: 700;
+    }
+
+    .steps {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    .steps li { margin: 6px 0; }
+
+    .recap {
+      margin-top: 14px;
+      padding: 14px;
+      background: #f7fbff;
+    }
+
+    .recap strong {
+      display: block;
+      color: var(--blue-2);
+      margin-bottom: 6px;
+    }
+
+    /* ============================================================
+       Tool cards and controls
+       ============================================================ */
+    .tool {
+      padding: 16px;
+      position: sticky;
+      top: 78px;
+    }
+
+    .tool-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 12px;
+    }
+
+    .tool-title strong {
+      color: var(--blue-2);
+      font-size: 1.05rem;
+    }
+
+    .tool-title small {
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0;
+    }
+
+    .control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--soft-2);
+      color: #334155;
+      padding: 8px 10px;
+    }
+
+    input[type="range"] { accent-color: var(--blue); }
+
+    select {
+      max-width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      padding: 8px 10px;
+    }
+
+    .btn {
+      border: 1px solid #b7c9ef;
+      border-radius: 10px;
+      background: white;
+      color: var(--blue-2);
+      padding: 9px 12px;
+      font-weight: 700;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      border-color: var(--blue);
+      background: var(--soft);
+      outline: none;
+    }
+
+    .btn.primary {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: white;
+    }
+
+    .readout {
+      min-height: 70px;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 12px;
+      color: #334155;
+      font-size: 0.95rem;
+    }
+
+    .readout strong { color: var(--blue-2); }
+
+    .takeaway {
+      margin-top: 12px;
+      border: 1px solid #bfdbfe;
+      border-left: 5px solid var(--blue);
+      border-radius: 12px;
+      background: var(--soft);
+      padding: 11px 13px;
+      color: #12336f;
+    }
+
+    .takeaway b {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--blue-2);
+    }
+
+    .accordion {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .accordion details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 10px 12px;
+    }
+
+    .accordion summary {
+      color: var(--blue-2);
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .mini-proof {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .proof-tile {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--soft-2);
+      padding: 10px;
+      color: #334155;
+    }
+
+    .proof-tile b {
+      display: block;
+      color: var(--blue-2);
+      margin-bottom: 4px;
+    }
+
+    .example-card {
+      margin-top: 12px;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 14px;
+    }
+
+    .example-card h4 {
+      margin: 0 0 8px;
+      color: var(--blue-2);
+      font-size: 1rem;
+    }
+
+    .example-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .example-tile {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--soft-2);
+      padding: 10px;
+    }
+
+    .example-tile b {
+      display: block;
+      color: var(--blue-2);
+      margin-bottom: 4px;
+    }
+
+    .sort-sim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .sort-sim {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sim-header strong {
+      display: block;
+      color: var(--blue-2);
+      font-size: 1rem;
+    }
+
+    .sim-tag {
+      flex: 0 0 auto;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--blue-2);
+      font-weight: 800;
+      padding: 5px 8px;
+      font-size: .78rem;
+    }
+
+    .sort-status {
+      min-height: 58px;
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      background: #f8fbff;
+      color: #334155;
+      padding: 9px;
+      line-height: 1.45;
+    }
+
+    .array-label {
+      color: #475569;
+      font-size: .82rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .array-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .array-cell {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      color: #0f172a;
+      font-family: var(--mono);
+      font-weight: 900;
+      transition: transform .22s ease, box-shadow .22s ease, background .22s ease, border-color .22s ease;
+    }
+
+    .array-cell.original {
+      background: #dbeafe;
+      border-color: #60a5fa;
+    }
+
+    .array-cell.copy {
+      background: #dcfce7;
+      border-color: #4ade80;
+    }
+
+    .array-cell.temp {
+      background: #ffedd5;
+      border-color: #fb923c;
+    }
+
+    .array-cell.empty {
+      background: #f8fafc;
+      border-style: dashed;
+      color: #94a3b8;
+    }
+
+    .array-cell.swap {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 16px rgba(245, 158, 11, .22);
+      border-color: #f97316;
+    }
+
+    .moving-arrow {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #475569;
+      font-weight: 800;
+    }
+
+    .moving-arrow::before {
+      content: "";
+      width: 42px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #22c55e, #f97316);
+      animation: arrowPulse 1s ease-in-out infinite;
+    }
+
+    @keyframes arrowPulse {
+      0%, 100% { opacity: .35; transform: scaleX(.85); transform-origin: left; }
+      50% { opacity: 1; transform: scaleX(1); transform-origin: left; }
+    }
+
+    .memory-panel {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: var(--soft-2);
+      padding: 10px;
+    }
+
+    .memory-panel strong {
+      display: block;
+      color: var(--blue-2);
+      margin-bottom: 8px;
+    }
+
+    .memory-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      color: #475569;
+      font-size: .9rem;
+    }
+
+    .memory-stack {
+      display: grid;
+      gap: 8px;
+    }
+
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .counter-tile {
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      padding: 8px;
+      text-align: center;
+      font-size: .8rem;
+    }
+
+    .counter-tile b {
+      display: block;
+      margin-top: 2px;
+      color: #1d4ed8;
+      font-size: .98rem;
+    }
+
+    .sort-progress {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+
+    .sort-progress span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2563eb, #22c55e);
+      transition: width .22s ease;
+    }
+
+    .progress-label {
+      color: #64748b;
+      font-size: .82rem;
+      font-weight: 700;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .summary-grid {
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .summary-grid.show {
+      display: grid;
+    }
+
+    .summary-card {
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      background: #eff6ff;
+      color: #334155;
+      padding: 11px;
+    }
+
+    .summary-card b {
+      display: block;
+      color: var(--blue-2);
+      margin-bottom: 4px;
+    }
+
+    .tape {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .cell {
+      min-height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: #94a3b8;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    .cell.used {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: var(--blue-2);
+    }
+
+    .cell.active {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: white;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .bar-wrap {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 105px minmax(0, 1fr) 70px;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.9rem;
+      color: #334155;
+    }
+
+    .bar {
+      height: 16px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #60a5fa, var(--blue));
+      width: 0%;
+      transition: width 200ms ease;
+    }
+
+    .svg-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfdff;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .status {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--soft-2);
+      padding: 9px;
+    }
+
+    .status b {
+      display: block;
+      color: var(--blue-2);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .status span {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .choice {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: white;
+      color: #334155;
+      padding: 7px 10px;
+    }
+
+    .choice.active {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: white;
+    }
+
+    .drop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .problem-bank, .drop-zone {
+      min-height: 86px;
+      border: 1px dashed #aac0e8;
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 10px;
+    }
+
+    .problem-bank strong, .drop-zone strong {
+      display: block;
+      color: var(--blue-2);
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    .drag-card {
+      display: inline-block;
+      margin: 4px;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      background: white;
+      color: #1e3a8a;
+      padding: 7px 10px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .drop-zone.good { background: var(--green-soft); border-color: #86efac; }
+    .drop-zone.bad { background: var(--red-soft); border-color: #fca5a5; }
+
+    .quiz-options {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .quiz-options button {
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+      padding: 10px;
+    }
+
+    .quiz-options button.correct {
+      border-color: #22c55e;
+      background: var(--green-soft);
+    }
+
+    .quiz-options button.wrong {
+      border-color: #ef4444;
+      background: var(--red-soft);
+    }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+      .tool { position: static; }
+    }
+
+    .grid.single-column {
+      grid-template-columns: 1fr;
+    }
+
+    .definition-block {
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      background: #eff6ff;
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    .definition-block b {
+      display: block;
+      color: var(--blue-2);
+      margin-bottom: 6px;
+    }
+
+    .param-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .param-list span {
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      background: white;
+      padding: 8px;
+      color: #334155;
+    }
+
+    .canyield-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .canyield-tree {
+      min-height: 380px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 14px;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+
+    .cy-level {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .canyield-panel {
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      background: #fbfdff;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .cy-card {
+      min-width: 132px;
+      border: 2px solid #93c5fd;
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, .08);
+      padding: 10px;
+      text-align: center;
+      transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+    }
+
+    .cy-card.active {
+      border-color: #f97316;
+      box-shadow: 0 12px 22px rgba(249, 115, 22, .18);
+      transform: translateY(-4px);
+    }
+
+    .cy-card.finished {
+      border-color: #22c55e;
+      background: #f0fdf4;
+    }
+
+    .cy-card b {
+      display: block;
+      color: var(--blue-2);
+      font-family: var(--mono);
+      font-size: .92rem;
+    }
+
+    .cy-card span {
+      display: block;
+      color: #64748b;
+      font-size: .8rem;
+      margin-top: 4px;
+    }
+
+    .cy-split {
+      text-align: center;
+      color: #64748b;
+      font-weight: 800;
+      margin: -14px 0 10px;
+    }
+
+    .stack-list {
+      display: grid;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .stack-item {
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      background: white;
+      color: #1e3a8a;
+      font-family: var(--mono);
+      padding: 8px;
+      transition: transform .2s ease, background .2s ease;
+    }
+
+    .stack-item.active {
+      background: #ffedd5;
+      border-color: #fb923c;
+      color: #9a3412;
+      transform: translateX(4px);
+    }
+
+    .cy-note {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: var(--soft-2);
+      padding: 10px;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    .machine-compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .machine-card {
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 14px;
+    }
+
+    .machine-card h4 {
+      margin: 0 0 8px;
+      color: var(--blue-2);
+      font-size: 1rem;
+    }
+
+    .path-visual {
+      margin-top: 10px;
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-family: var(--mono);
+      font-size: 1.2rem;
+      font-weight: 900;
+      padding: 12px;
+      text-align: center;
+      white-space: pre;
+      line-height: 1.25;
+    }
+
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 20px, 1180px); }
+      .part { padding: 15px; }
+      .tool { padding: 14px; }
+      .tape { grid-template-columns: repeat(6, 1fr); }
+      .bar-row { grid-template-columns: 1fr; }
+      .status-grid, .drop-grid { grid-template-columns: 1fr; }
+      .mini-proof { grid-template-columns: 1fr; }
+      .example-grid { grid-template-columns: 1fr; }
+      .sort-sim-grid, .summary-grid { grid-template-columns: 1fr; }
+      .counter-grid { grid-template-columns: 1fr; }
+      .param-list, .canyield-layout { grid-template-columns: 1fr; }
+      .machine-compare { grid-template-columns: 1fr; }
+      .cy-level { flex-direction: column; align-items: stretch; }
+      .cy-card { min-width: 0; }
+      .formula { font-size: 1.08rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ============================================================
+       Hero
+       ============================================================ -->
+  <header class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Module 6 · Space Complexity</div>
+      <h1>Space Complexity, PSPACE, and PSPACE-Complete Games</h1>
+      <p class="subtitle">Beginner-friendly notes with formal definitions, diagrams, and interactive mini-tools. Simple words first, then the exact technical meaning.</p>
+      <div class="hero-row">
+        <span class="pill">Light mode only</span>
+        <span class="pill">Vanilla HTML/CSS/JS</span>
+        <span class="pill">No extra exercises</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Tabs
+       ============================================================ -->
+  <div class="tabs-shell">
+    <nav class="wrap tabs" aria-label="Module tabs">
+      <button class="tab-btn active" data-tab="time" type="button">1. Time vs Space</button>
+      <button class="tab-btn" data-tab="savitch" type="button">2. Savitch's Theorem</button>
+      <button class="tab-btn" data-tab="tqbf" type="button">3. TQBF / TRUE-QBF</button>
+      <button class="tab-btn" data-tab="geo" type="button">4. Generalized Geography</button>
+      <button class="tab-btn" data-tab="picture" type="button">5. Big Picture</button>
+    </nav>
+  </div>
+
+  <main class="wrap">
+    <!-- ============================================================
+         Tab 1: Time vs Space
+         ============================================================ -->
+    <section id="panel-time" class="panel active">
+      <div class="section-head">
+        <h2>1. Time vs Space</h2>
+        <p class="lead">Time measures steps. Space measures working memory. A machine can spend many steps while reusing the same memory.</p>
+      </div>
+
+      <div class="grid single-column">
+        <article class="lesson">
+          <div class="part">
+            <h3><span class="num">1</span>Big idea</h3>
+            <p><span class="term">Time</span> is the number of computation steps.</p>
+            <p><span class="term">Space</span> is the amount of working memory used during the computation.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">2</span>Why it matters</h3>
+            <p>Some problems have huge search trees. We may not be able to finish quickly, but we can still ask whether the algorithm uses only a reasonable amount of memory.</p>
+            <p>This is why space complexity studies memory separately from time.</p>
+            <div class="example-card">
+              <h4>Example: Space and Working Memory</h4>
+              <p>The same input can use very different amounts of extra memory. Finding the largest number can use one variable, while copying the whole array first uses memory that grows with n.</p>
+
+              <!-- Interactive O(1) and O(n) extra-space examples -->
+              <div class="sort-sim-grid">
+                <div class="sort-sim" aria-label="O(1) extra space largest number visualizer">
+                  <div class="sim-header">
+                    <div>
+                      <strong>O(1) Extra Space: Find Largest</strong>
+                      <p>The algorithm scans [5, 2, 8, 1] and stores only one extra variable: currentLargest.</p>
+                    </div>
+                    <span class="sim-tag">one variable</span>
+                  </div>
+
+                  <div>
+                    <div class="array-label">Original Array</div>
+                    <div class="array-row" id="o1-array"></div>
+                  </div>
+
+                  <div class="moving-arrow" id="o1-arrow">Start with [5, 2, 8, 1].</div>
+
+                  <div class="memory-panel">
+                    <strong>Memory Used</strong>
+                    <div class="memory-stack">
+                      <div>
+                        <div class="array-label">Original Array</div>
+                        <div class="array-row" id="o1-memory-array"></div>
+                      </div>
+                      <div>
+                        <div class="array-label">currentLargest</div>
+                        <div class="array-row" id="o1-temp"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="counter-grid">
+                    <div class="counter-tile">Array size<b>4</b></div>
+                    <div class="counter-tile">Extra variables<b>1</b></div>
+                    <div class="counter-tile">Extra Space<b>O(1)</b></div>
+                  </div>
+
+                  <div class="sort-progress" aria-label="O(1) progress"><span id="o1-progress"></span></div>
+                  <div class="progress-label" id="o1-progress-label"></div>
+                  <div class="sort-status" id="o1-step"></div>
+                  <div class="sim-controls">
+                    <button class="btn" type="button" id="o1-prev">Previous</button>
+                    <button class="btn" type="button" id="o1-next">Next</button>
+                    <button class="btn primary" type="button" id="o1-play">Auto Play</button>
+                    <button class="btn" type="button" id="o1-reset">Reset</button>
+                  </div>
+                </div>
+
+                <div class="sort-sim" aria-label="O(n) extra space copy-first sort visualizer">
+                  <div class="sim-header">
+                    <div>
+                      <strong>O(n) Extra Space: Copy First</strong>
+                      <p>The algorithm first stores a full copy. Then it sorts only the copy while the original stays unchanged.</p>
+                    </div>
+                    <span class="sim-tag">second array</span>
+                  </div>
+
+                  <div>
+                    <div class="array-label">Original Array</div>
+                    <div class="array-row" id="on-original"></div>
+                  </div>
+                  <div>
+                    <div class="array-label">Copy Array</div>
+                    <div class="array-row" id="on-copy"></div>
+                  </div>
+
+                  <div class="moving-arrow" id="on-arrow">Start with an empty copy.</div>
+
+                  <div class="memory-panel">
+                    <strong>Memory Used</strong>
+                    <div class="memory-stack">
+                      <div>
+                        <div class="array-label">Original Array</div>
+                        <div class="array-row" id="on-memory-original"></div>
+                      </div>
+                      <div>
+                        <div class="array-label">Copy Array</div>
+                        <div class="array-row" id="on-memory-copy"></div>
+                      </div>
+                    </div>
+                    <div class="memory-line"><span>Original Array</span><b>4 cells</b></div>
+                    <div class="memory-line"><span>Copy Array</span><b id="on-copy-cells">0 / 4 cells</b></div>
+                    <div class="memory-line"><span>Total elements stored now</span><b id="on-total">4</b></div>
+                  </div>
+
+                  <div class="counter-grid">
+                    <div class="counter-tile">Original elements<b>4</b></div>
+                    <div class="counter-tile">Extra elements stored<b id="on-extra">0</b></div>
+                    <div class="counter-tile">Extra Space<b>O(n)</b></div>
+                  </div>
+
+                  <div class="sort-progress" aria-label="O(n) progress"><span id="on-progress"></span></div>
+                  <div class="progress-label" id="on-progress-label"></div>
+                  <div class="sort-status" id="on-step"></div>
+                  <div class="sim-controls">
+                    <button class="btn" type="button" id="on-prev">Previous</button>
+                    <button class="btn" type="button" id="on-next">Next</button>
+                    <button class="btn primary" type="button" id="on-play">Auto Play</button>
+                    <button class="btn" type="button" id="on-reset">Reset</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="summary-grid" id="sort-summary">
+                <div class="summary-card"><b>O(1)</b>Find largest -> only one currentLargest variable is extra memory.</div>
+                <div class="summary-card"><b>O(n)</b>Entire second array stored -> extra memory grows with input size.</div>
+              </div>
+
+              <div class="takeaway"><b>Takeaway</b>Finding the largest number in [5, 2, 8, 1] uses O(1) extra space because only one extra variable is needed. Copying the whole array first uses O(n) extra space.</div>
+            </div>
+          </div>
+          <div class="part">
+            <h3><span class="num">3</span>Formal definition</h3>
+            <p><span class="term">SPACE(f(n))</span> is the class of languages decidable by a deterministic Turing machine using O(f(n)) work-tape cells on inputs of length n.</p>
+            <div class="formula">PSPACE = ⋃<sub>k ≥ 1</sub> SPACE(n<sup>k</sup>)</div>
+            <p><span class="term">EXPSPACE</span> means exponential space, such as 2<sup>n<sup>k</sup></sup> space for some constant k.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">4</span>Simple explanation</h3>
+            <p>If an algorithm runs in polynomial time, it cannot touch more than polynomially many new work-tape cells. So <strong>P ⊆ PSPACE</strong>.</p>
+            <p>For NP, simulate a nondeterministic polynomial-time computation by trying its choices depth-first. Each path has polynomial length, so the simulation reuses polynomial memory. That gives <strong>NP ⊆ PSPACE</strong>.</p>
+            <p>Polynomial space is smaller than exponential space, so <strong>PSPACE ⊆ EXPSPACE</strong>.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">5</span>Step-by-step example</h3>
+            <ol class="steps">
+              <li>Let n be the input size.</li>
+              <li>A polynomial-space algorithm might use n² cells.</li>
+              <li>An exponential-space algorithm might use 2ⁿ cells.</li>
+              <li>For n = 10, n² = 100, but 2ⁿ = 1024.</li>
+              <li>The exponential function grows much faster.</li>
+            </ol>
+          </div>
+          <div class="part">
+            <h3><span class="num">6</span>Common exam sentence</h3>
+            <div class="exam">Polynomial time implies polynomial space because a machine cannot use more distinct work-tape cells than the number of steps it takes.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">8</span>Tiny recap box</h3>
+            <div class="recap"><strong>Recap</strong>PSPACE means polynomial memory. The algorithm may take a very long time, but its working memory is bounded by n to some fixed power.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Tab 2: Savitch
+         ============================================================ -->
+    <section id="panel-savitch" class="panel">
+      <div class="section-head">
+        <h2>2. Savitch's Theorem</h2>
+        <p class="lead">Start with the problem first: can a normal deterministic machine imitate a branching nondeterministic machine without needing an exponential amount of memory?</p>
+      </div>
+
+      <div class="grid single-column">
+        <article class="lesson">
+          <div class="part">
+            <h3><span class="num">0</span>Deterministic vs Nondeterministic</h3>
+            <p>Before Savitch's problem, compare the two kinds of machines.</p>
+            <div class="machine-compare">
+              <div class="machine-card">
+                <h4>Deterministic Machine</h4>
+                <ol class="steps">
+                  <li>Tries one path at a time.</li>
+                  <li>Uses memory to remember the current path or call.</li>
+                  <li>Backtracks and reuses memory.</li>
+                </ol>
+                <div class="path-visual">A → C → F → D → B</div>
+              </div>
+              <div class="machine-card">
+                <h4>Nondeterministic Machine</h4>
+                <ol class="steps">
+                  <li>Branches into many possible choices.</li>
+                  <li>Acts like it can guess the correct path.</li>
+                  <li>Accepts if any branch reaches the target.</li>
+                </ol>
+                <div class="path-visual">     A
+   / | \
+  B  C  D
+     |
+     F</div>
+              </div>
+            </div>
+          </div>
+          <div class="part">
+            <h3><span class="num">1</span>The Problem</h3>
+            <p>Imagine a maze. A magical explorer can create a clone at every fork. One clone goes left, one goes right, and so on. If any clone reaches the exit, the magical explorer succeeds.</p>
+            <p>A normal explorer cannot clone. The normal explorer must try one path, remember where they are, back up, and try another path.</p>
+            <p>A <span class="term">nondeterministic Turing machine</span> is like the magical explorer: it can branch into many possible choices. A <span class="term">deterministic Turing machine</span> is like the normal explorer: it follows one computation at a time.</p>
+            <p>The main question is: <strong>Can a deterministic machine simulate a nondeterministic one without using exponentially more memory?</strong></p>
+            <div class="takeaway"><b>Exam Takeaway</b>Savitch's theorem is about simulating branching computation while keeping memory under control.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">2</span>Savitch's Theorem</h3>
+            <p>Now we state the theorem. If a nondeterministic machine uses f(n) memory, then a deterministic machine can solve the same problem using only about f(n)<sup>2</sup> memory.</p>
+            <div class="formula">NSPACE(f(n)) ⊆ SPACE(f(n)<sup>2</sup>)</div>
+            <p>The square may be bigger, but it is still not exponential. That is the important point.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>NSPACE(f(n)) ⊆ SPACE(f(n)<sup>2</sup>): nondeterministic space can be simulated deterministically with only a square-factor space increase.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">3</span>Why This Is Important</h3>
+            <p>For <span class="term">time</span>, we still do not know whether nondeterminism gives a huge advantage. That is the famous P versus NP question.</p>
+            <p>For <span class="term">space</span>, Savitch proved nondeterminism is not a huge advantage. A deterministic simulation may take a lot of time, but it does not need exponentially more memory.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>For time, nondeterminism is mysterious. For space, Savitch shows nondeterminism is controlled.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">4</span>Consequence</h3>
+            <p>If f(n) is polynomial, then f(n)<sup>2</sup> is still polynomial.</p>
+            <ol class="steps">
+              <li>Suppose f(n) = n<sup>3</sup>.</li>
+              <li>Then f(n)<sup>2</sup> = (n<sup>3</sup>)<sup>2</sup>.</li>
+              <li>So f(n)<sup>2</sup> = n<sup>6</sup>.</li>
+              <li>n<sup>6</sup> is still polynomial.</li>
+            </ol>
+            <div class="formula">PSPACE = NPSPACE</div>
+            <p>So nondeterministic polynomial space and deterministic polynomial space are the same class.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>Because the square of a polynomial is still a polynomial, Savitch's theorem implies PSPACE = NPSPACE.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">5</span>Configurations</h3>
+            <p>Only now do we introduce a key technical word.</p>
+            <p>A <span class="term">configuration</span> is a complete snapshot of the Turing machine at one moment, including the current state, tape contents, and head position.</p>
+            <p>Analogy: pause a video game. The paused screen records where the player is, what the map looks like, what items exist, and what the current situation is. A configuration is the Turing-machine version of that paused snapshot.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>A configuration is the full instantaneous description of a machine.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">6</span>Configuration Graph</h3>
+            <p>Make every configuration into a node. Draw an edge from one node to another if the machine can move from the first configuration to the second in one computation step.</p>
+            <p>Now the question changes from "Does the machine accept?" to "Can we reach an accepting configuration from the starting configuration?"</p>
+            <div class="takeaway"><b>Exam Takeaway</b>A configuration graph turns computation into a reachability problem.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">7</span>CANYIELD</h3>
+            <div class="definition-block">
+              <b>CANYIELD(A, B, t) means:</b>
+              <div class="formula">Can configuration A reach configuration B in at most t steps?</div>
+              <div class="param-list">
+                <span><strong>A</strong> = starting configuration</span>
+                <span><strong>B</strong> = target configuration</span>
+                <span><strong>t</strong> = maximum number of allowed steps</span>
+              </div>
+            </div>
+            <p>True example: if A reaches B in 3 steps, then CANYIELD(A, B, 5) is true.</p>
+            <p>False example: if every path from A to B needs at least 9 steps, then CANYIELD(A, B, 5) is false.</p>
+            <p>At this point, do not think "recursion" yet. Think of CANYIELD as a yes/no reachability question.</p>
+            <p>The midpoint idea comes next. Recursion begins only after we choose a midpoint and split one large CANYIELD question into two smaller CANYIELD questions.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>CANYIELD(A, B, t) asks whether B is reachable from A within a step limit t.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">8</span>Midpoint Idea</h3>
+            <p>The key idea is to avoid storing a whole long path.</p>
+            <p>Instead of directly checking whether A reaches B in 8 steps, ask whether there is a midpoint configuration M.</p>
+            <ol class="steps">
+              <li>Check whether A reaches M in 4 steps.</li>
+              <li>Check whether M reaches B in 4 steps.</li>
+              <li>Each smaller question is split again the same way.</li>
+            </ol>
+            <p>This is recursive reachability: solve one big reachability question by solving two smaller reachability questions.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>Savitch splits a reachability question through a guessed midpoint configuration.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">9</span>Interactive Recursion Visualizer</h3>
+            <p>This visualizer shows recursion unfolding one step at a time. The tree uses the full width here, and the memory stack appears below the tree so it is not squeezed into a side column.</p>
+            <div class="canyield-panel" aria-label="CANYIELD recursive visualization">
+              <div class="tool-title"><strong>CANYIELD recursion visualizer</strong><small>A to B in 4 steps</small></div>
+              <div class="readout">
+                <strong>Main path</strong><br>
+                A -> C -> F -> D -> B<br>
+                Goal: decide whether A can reach B in 4 steps.
+              </div>
+              <div class="canyield-layout">
+                <div>
+                  <div id="cy-tree" class="canyield-tree" aria-label="Recursive CANYIELD tree"></div>
+                  <div class="controls">
+                    <button class="btn" id="cy-prev" type="button">Previous Step</button>
+                    <button class="btn primary" id="cy-next" type="button">Next Step</button>
+                    <button class="btn" id="cy-reset" type="button">Reset</button>
+                  </div>
+                </div>
+                <div class="memory-panel">
+                  <strong>Memory Stack</strong>
+                  <p>Only active recursive calls are stored. Finished calls disappear, so the full tree is not kept in memory.</p>
+                  <div id="cy-stack" class="stack-list"></div>
+                </div>
+              </div>
+              <div class="cy-note" id="cy-note"></div>
+              <div style="display:none" aria-hidden="true">
+                <div id="sav-stage-buttons"></div>
+                <svg id="sav-main-svg"></svg>
+                <div id="sav-proof-tiles"></div>
+                <div id="sav-expanders"></div>
+                <div id="sav-readout"></div>
+              </div>
+            </div>
+          </div>
+          <div class="part">
+            <h3><span class="num">10</span>Why the Space Becomes f(n)<sup>2</sup></h3>
+            <p>A configuration needs about f(n) space to store.</p>
+            <p>Savitch's recursive method keeps splitting one reachability question into smaller reachability questions.</p>
+            <p>Each active recursive level stores one configuration.</p>
+            <div class="formula">space per configuration × number of active levels</div>
+            <div class="formula">f(n) × f(n) = f(n)<sup>2</sup></div>
+            <p>The deterministic machine may take much more time, but it reuses memory and only needs polynomial space.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>Savitch trades time for memory reuse: the simulation uses about f(n)<sup>2</sup> space, which is still polynomial when f(n) is polynomial.</div>
+            <div class="exam">Common exam sentence: Savitch's theorem proves NSPACE(f(n)) ⊆ SPACE(f(n)<sup>2</sup>), so nondeterminism does not change polynomial space: PSPACE = NPSPACE.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Tab 3: TQBF
+         ============================================================ -->
+    <section id="panel-tqbf" class="panel">
+      <div class="section-head">
+        <h2>3. TQBF / TRUE-QBF</h2>
+        <p class="lead">TQBF asks whether a Boolean formula with quantifiers is true. We will build the idea slowly: TRUE/FALSE variables first, then ∃ and ∀, then PSPACE-completeness.</p>
+      </div>
+
+      <div class="grid single-column">
+        <article class="lesson">
+          <div class="part">
+            <h3><span class="num">1</span>What is TQBF?</h3>
+            <p>A <span class="term">Boolean formula</span> uses variables that can be TRUE or FALSE.</p>
+            <p>The symbol <span class="term">∃</span> means "there exists." It means at least one choice works.</p>
+            <p>The symbol <span class="term">∀</span> means "for all." It means every choice must work.</p>
+            <p><span class="term">TQBF</span> means <strong>True Quantified Boolean Formula</strong>. The problem asks whether a Boolean formula with ∃ and ∀ is true.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>TQBF asks whether a fully quantified Boolean formula is true.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">2</span>TRUE example</h3>
+            <p>Look at this formula:</p>
+            <div class="formula">∃x ∃y : (x ∧ y)</div>
+            <ol class="steps">
+              <li>∃x means we may choose a value for x that helps.</li>
+              <li>Choose x = true.</li>
+              <li>∃y means we may choose a value for y that helps.</li>
+              <li>Choose y = true.</li>
+              <li>Then true ∧ true = true.</li>
+            </ol>
+            <p>So the formula is TRUE.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>With ∃, one successful choice is enough.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">3</span>FALSE example</h3>
+            <p>Now look at this formula:</p>
+            <div class="formula">∃x ∀y : (x ∧ y)</div>
+            <ol class="steps">
+              <li>To make the formula as strong as possible, choose x = true.</li>
+              <li>But ∀y means every value of y must work.</li>
+              <li>One possible value is y = false.</li>
+              <li>Then true ∧ false = false.</li>
+              <li>Because not every y works, the whole formula is FALSE.</li>
+            </ol>
+            <div class="takeaway"><b>Exam Takeaway</b>With ∀, every choice must succeed. One failing choice makes the universal part fail.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">4</span>What does TQBF ∈ PSPACE mean?</h3>
+            <p><span class="term">TQBF ∈ PSPACE</span> means TQBF can be solved using polynomial memory.</p>
+            <p>We evaluate one variable at a time. We do not store all assignments. We store only the current path, erase it, and reuse memory.</p>
+            <p>Example:</p>
+            <div class="formula">∃x ∀y : (x ∨ y)</div>
+            <ol class="steps">
+              <li>Try x = true.</li>
+              <li>Then check y = true.</li>
+              <li>Then check y = false.</li>
+              <li>This may take time, but we only store the current assignment path.</li>
+            </ol>
+            <p>Therefore, TQBF is in PSPACE.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>TQBF ∈ PSPACE because it can be evaluated depth-first using polynomial memory.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">5</span>PSPACE-hard</h3>
+            <p><span class="term">PSPACE-hard</span> means every PSPACE problem can be transformed into TQBF.</p>
+            <p>Think of any polynomial-space machine as a chain of configurations:</p>
+            <div class="formula">Start → Step → Step → Step → Accept</div>
+            <p>A <span class="term">configuration</span> is a snapshot of the machine.</p>
+            <p>We build a TQBF formula asking: "Can the start configuration reach the accepting configuration?"</p>
+            <ol class="steps">
+              <li>If the machine accepts, the formula is TRUE.</li>
+              <li>If the machine rejects, the formula is FALSE.</li>
+              <li>So solving TQBF would solve every PSPACE problem.</li>
+            </ol>
+            <p>Therefore, TQBF is PSPACE-hard.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>TQBF is PSPACE-hard because polynomial-space computation can be encoded as a quantified formula about reachability between configurations.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">6</span>PSPACE-complete</h3>
+            <p>Now combine the two facts:</p>
+            <div class="formula">TQBF ∈ PSPACE</div>
+            <div class="formula">TQBF is PSPACE-hard</div>
+            <div class="formula">Therefore TQBF is PSPACE-complete</div>
+            <div class="exam">Exam sentence: TQBF is PSPACE-complete because it can be solved using polynomial space, and every polynomial-space computation can be encoded as a quantified Boolean formula asking whether the start configuration can reach an accepting configuration.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">7</span>Tiny recap box</h3>
+            <div class="recap"><strong>Recap</strong>∃ means at least one choice works. ∀ means every choice must work. TQBF is in PSPACE and PSPACE-hard, so it is PSPACE-complete.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Tab 4: Generalized Geography
+         ============================================================ -->
+    <section id="panel-geo" class="panel">
+      <div class="section-head">
+        <h2>4. Generalized Geography</h2>
+        <p class="lead">Generalized Geography is a simple two-player graph game. First learn the rules, then play a tiny version, then see why the problem is PSPACE-complete.</p>
+      </div>
+
+      <article class="lesson" style="margin-bottom:20px;">
+        <div class="part">
+          <h3><span class="num">1</span>Decision problem</h3>
+          <div class="formula">GG asks: Given a graph and a starting vertex, does Player 1 have a winning strategy?</div>
+          <p>The playable graph below keeps the rules visible, but the large static example has been removed so the focus stays on the decision question.</p>
+        </div>
+      </article>
+
+      <div class="grid">
+        <aside class="tool" aria-label="Generalized Geography game">
+          <div class="tool-title"><strong>Playable graph</strong><small>you are Player 1</small></div>
+          <div class="controls">
+            <label class="control">Map
+              <select id="geo-map">
+                <option value="0">Fork and trap</option>
+                <option value="1">Diamond path</option>
+                <option value="2">Layered choices</option>
+              </select>
+            </label>
+            <button class="btn primary" id="geo-new" type="button">New game</button>
+          </div>
+          <svg id="geo-board" class="svg-box" viewBox="0 0 760 380" aria-label="Playable directed graph"></svg>
+          <div class="status-grid">
+            <div class="status"><b>Current player</b><span id="geo-player">You</span></div>
+            <div class="status"><b>Token</b><span id="geo-token">S</span></div>
+            <div class="status"><b>Visited</b><span id="geo-visited">{S}</span></div>
+          </div>
+          <div class="readout" id="geo-readout"></div>
+        </aside>
+
+        <article class="lesson">
+          <div class="part">
+            <h3><span class="num">4</span>Why GG is in PSPACE</h3>
+            <p>A deterministic machine can explore the game tree depth-first.</p>
+            <div class="formula">try move → recurse → undo → try next move</div>
+            <p>The machine stores only:</p>
+            <ol class="steps">
+              <li>the current vertex,</li>
+              <li>the visited vertices,</li>
+              <li>the current player, and</li>
+              <li>the recursion stack.</li>
+            </ol>
+            <p>Since no vertex is visited twice, there are at most n moves in one play.</p>
+            <p>Therefore, Generalized Geography is in PSPACE.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>GG ∈ PSPACE because depth-first search stores only the current path and recursion stack.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">5</span>Why GG is PSPACE-hard</h3>
+            <p>We reduce from TQBF:</p>
+            <div class="formula">TQBF ≤<sub>p</sub> GG</div>
+            <p>This means every TQBF instance can be transformed into a Generalized Geography graph in polynomial time.</p>
+            <p>The idea is simple:</p>
+            <ol class="steps">
+              <li>∃ variables become Player 1 choices.</li>
+              <li>∀ variables become Player 2 choices.</li>
+              <li>The graph is built so that TQBF is TRUE exactly when Player 1 has a winning strategy.</li>
+            </ol>
+            <p>So if we could solve Generalized Geography, we could solve TQBF.</p>
+            <p>Therefore, Generalized Geography is PSPACE-hard.</p>
+            <div class="takeaway"><b>Exam Takeaway</b>GG is PSPACE-hard because TQBF polynomial-time reduces to GG, written TQBF ≤<sub>p</sub> GG.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">6</span>Why GG is PSPACE-complete</h3>
+            <p>Now combine the two facts:</p>
+            <div class="formula">GG ∈ PSPACE</div>
+            <div class="formula">GG is PSPACE-hard</div>
+            <div class="formula">Therefore GG is PSPACE-complete</div>
+            <div class="takeaway"><b>Exam Takeaway</b>In PSPACE plus PSPACE-hard equals PSPACE-complete.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">7</span>Common exam sentence</h3>
+            <div class="exam">Generalized Geography is PSPACE-complete because it can be solved using polynomial space by exploring the game tree depth-first, and TQBF can be polynomial-time reduced to it.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">8</span>Tiny recap box</h3>
+            <div class="recap"><strong>Recap</strong>Generalized Geography is a graph game. The play path has length at most n, so depth-first search uses polynomial space. The TQBF reduction proves PSPACE-hardness.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Tab 5: Big Picture
+         ============================================================ -->
+    <section id="panel-picture" class="panel">
+      <div class="section-head">
+        <h2>5. Big Picture</h2>
+        <p class="lead">PSPACE sits between NP and EXPTIME, and many PSPACE-complete problems feel like games.</p>
+      </div>
+
+      <div class="grid">
+        <article class="lesson">
+          <div class="part">
+            <h3><span class="num">1</span>Big idea</h3>
+            <p>Complexity classes compare how much resource an algorithm needs: time, nondeterminism, and space.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">2</span>Why it matters</h3>
+            <p>The hierarchy tells you what kind of algorithm is allowed. PSPACE allows polynomial memory, even when the search tree is enormous.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">3</span>Formal definition</h3>
+            <div class="formula">P ⊆ NP ⊆ PSPACE ⊆ EXPTIME ⊆ EXPSPACE</div>
+            <div class="formula">PSPACE = NPSPACE</div>
+            <p>A problem is <span class="term">PSPACE-complete</span> if it is in PSPACE and every PSPACE problem reduces to it in polynomial time.</p>
+            <p>A problem is <span class="term">EXPSPACE-complete</span> if it is in EXPSPACE and every EXPSPACE problem reduces to it.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">4</span>Simple explanation</h3>
+            <p>Complete means "hardest representative." A PSPACE-complete problem can express every polynomial-space computation.</p>
+            <p>Examples of PSPACE-complete problems include TQBF, Generalized Geography, bounded Generalized Chess, and bounded Go variants.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">5</span>Step-by-step example</h3>
+            <ol class="steps">
+              <li>A game position is the current configuration.</li>
+              <li>A legal move is an edge to a next configuration.</li>
+              <li>A play path may have polynomial length.</li>
+              <li>The tree of all possible plays may be exponential.</li>
+              <li>Depth-first search stores one path at a time, so the space can be polynomial.</li>
+            </ol>
+          </div>
+          <div class="part">
+            <h3><span class="num">6</span>Common exam sentence</h3>
+            <div class="exam">PSPACE problems often look like games with polynomial-length paths and exponential-size trees.</div>
+          </div>
+          <div class="part">
+            <h3><span class="num">7</span>Interactive mini-tool</h3>
+            <p>Click a class, drag problems into the right class, and answer the instant-feedback quiz.</p>
+          </div>
+          <div class="part">
+            <h3><span class="num">8</span>Tiny recap box</h3>
+            <div class="recap"><strong>Final summary</strong>P is fast. NP has efficiently checkable certificates. PSPACE has polynomial memory. EXPTIME has exponential time. EXPSPACE has exponential memory.</div>
+          </div>
+        </article>
+
+        <aside class="tool" aria-label="Big picture tools">
+          <div class="tool-title"><strong>Big picture mini-tool</strong><small>classes and examples</small></div>
+          <svg id="class-diagram" class="svg-box" viewBox="0 0 760 260" aria-label="Complexity hierarchy"></svg>
+          <div class="choice-row" id="class-buttons"></div>
+          <div class="readout" id="class-readout"></div>
+
+          <div class="drop-grid">
+            <div class="problem-bank" id="problem-bank"><strong>Problem bank</strong></div>
+            <div class="drop-zone" data-class="PSPACE-complete"><strong>PSPACE-complete</strong></div>
+            <div class="drop-zone" data-class="P"><strong>P</strong></div>
+            <div class="drop-zone" data-class="EXPSPACE-complete"><strong>EXPSPACE-complete</strong></div>
+          </div>
+          <div class="readout" id="drag-readout"><strong>Drag task</strong><br>Drag each problem to a class box. Feedback appears immediately.</div>
+
+          <div class="readout">
+            <strong>Mini quiz</strong>
+            <p id="quiz-question">Which fact follows from Savitch's theorem?</p>
+            <div class="quiz-options" id="quiz-options"></div>
+            <p id="quiz-feedback"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ============================================================
+       Tab switching
+       ============================================================ */
+    const tabButtons = [...document.querySelectorAll(".tab-btn")];
+    const panels = [...document.querySelectorAll(".panel")];
+
+    tabButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.tab;
+        tabButtons.forEach((item) => item.classList.toggle("active", item === button));
+        panels.forEach((panel) => panel.classList.toggle("active", panel.id === "panel-" + key));
+      });
+    });
+
+    /* ============================================================
+       Sorting extra-space visualizers
+       ============================================================ */
+    const sortBase = [5, 2, 8, 1];
+    let o1Index = 0;
+    let onIndex = 0;
+    let o1Timer = null;
+    let onTimer = null;
+
+    const o1Steps = [
+      {
+        array: [5, 2, 8, 1],
+        highlight: [],
+        currentLargest: "",
+        arrow: "Start: scan the original array from left to right.",
+        text: "Initial state. No copy exists. We will keep only one extra variable called currentLargest."
+      },
+      {
+        array: [5, 2, 8, 1],
+        highlight: [0],
+        currentLargest: 5,
+        arrow: "Look at 5. Set currentLargest = 5.",
+        text: "The first value is 5, so currentLargest becomes 5. Extra memory is one variable."
+      },
+      {
+        array: [5, 2, 8, 1],
+        highlight: [1],
+        currentLargest: 5,
+        arrow: "Look at 2. Since 2 < 5, keep currentLargest = 5.",
+        text: "The value 2 is not larger than 5, so currentLargest does not change."
+      },
+      {
+        array: [5, 2, 8, 1],
+        highlight: [2],
+        currentLargest: 8,
+        arrow: "Look at 8. Since 8 > 5, update currentLargest = 8.",
+        text: "The value 8 is larger than the saved value 5, so the one variable is updated to 8."
+      },
+      {
+        array: [5, 2, 8, 1],
+        highlight: [3],
+        currentLargest: 8,
+        arrow: "Look at 1. Since 1 < 8, keep currentLargest = 8.",
+        text: "The value 1 is not larger than 8, so currentLargest stays 8."
+      },
+      {
+        array: [5, 2, 8, 1],
+        highlight: [],
+        currentLargest: 8,
+        arrow: "Done: the largest number is 8.",
+        text: "Finished. O(1) extra space means the extra memory does not grow with n. Here it is one variable: currentLargest."
+      }
+    ];
+
+    const onSteps = [
+      {
+        copy: [],
+        highlightOriginal: [],
+        highlightCopy: [],
+        arrow: "Start: Copy is empty.",
+        text: "Initial state. Original is [5, 2, 8, 1]. The copy has no stored elements yet."
+      },
+      {
+        copy: [5],
+        highlightOriginal: [0],
+        highlightCopy: [0],
+        arrow: "Copy original[0] = 5 into the new array.",
+        text: "Copy grows to [5]. Extra elements stored: 1."
+      },
+      {
+        copy: [5, 2],
+        highlightOriginal: [1],
+        highlightCopy: [1],
+        arrow: "Copy original[1] = 2 into the new array.",
+        text: "Copy grows to [5, 2]. Extra elements stored: 2."
+      },
+      {
+        copy: [5, 2, 8],
+        highlightOriginal: [2],
+        highlightCopy: [2],
+        arrow: "Copy original[2] = 8 into the new array.",
+        text: "Copy grows to [5, 2, 8]. Extra elements stored: 3."
+      },
+      {
+        copy: [5, 2, 8, 1],
+        highlightOriginal: [3],
+        highlightCopy: [3],
+        arrow: "Copy original[3] = 1 into the new array.",
+        text: "Copy is now [5, 2, 8, 1]. Extra elements stored: 4, so the extra space is linear."
+      },
+      {
+        copy: [2, 5, 8, 1],
+        highlightOriginal: [],
+        highlightCopy: [0, 1],
+        arrow: "Sort only the copy: swap 5 and 2.",
+        text: "The copy becomes [2, 5, 8, 1]. Original stays [5, 2, 8, 1]."
+      },
+      {
+        copy: [2, 5, 1, 8],
+        highlightOriginal: [],
+        highlightCopy: [2, 3],
+        arrow: "Sort only the copy: swap 8 and 1.",
+        text: "The copy becomes [2, 5, 1, 8]. Original is still unchanged."
+      },
+      {
+        copy: [2, 1, 5, 8],
+        highlightOriginal: [],
+        highlightCopy: [1, 2],
+        arrow: "Sort only the copy: swap 5 and 1.",
+        text: "The copy becomes [2, 1, 5, 8]. The original array remains intact."
+      },
+      {
+        copy: [1, 2, 5, 8],
+        highlightOriginal: [],
+        highlightCopy: [0, 1],
+        arrow: "Sort only the copy: swap 2 and 1.",
+        text: "The copy becomes [1, 2, 5, 8]. The original still stores [5, 2, 8, 1]."
+      },
+      {
+        copy: [1, 2, 5, 8],
+        highlightOriginal: [],
+        highlightCopy: [],
+        arrow: "Done: original unchanged, sorted copy stored.",
+        text: "Finished. O(n) extra space means the extra memory grows with the input because a second n-element array is stored."
+      }
+    ];
+
+    function makeCell(value, kind, active) {
+      const cell = document.createElement("div");
+      cell.className = `array-cell ${kind || ""}${active ? " swap" : ""}`.trim();
+      cell.textContent = value;
+      return cell;
+    }
+
+    function renderCellRow(id, values, kind, highlights, emptyText) {
+      const row = document.getElementById(id);
+      row.innerHTML = "";
+      if (values.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "array-cell empty";
+        empty.textContent = emptyText || "empty";
+        row.appendChild(empty);
+        return;
+      }
+      values.forEach((value, index) => {
+        row.appendChild(makeCell(value, kind, highlights.includes(index)));
+      });
+    }
+
+    function renderO1Sort() {
+      const step = o1Steps[o1Index];
+      renderCellRow("o1-array", step.array, "original", step.highlight, "");
+      renderCellRow("o1-memory-array", step.array, "original", step.highlight, "");
+      renderCellRow("o1-temp", step.currentLargest === "" ? [] : [step.currentLargest], "temp", step.currentLargest === "" ? [] : [0], "empty");
+      document.getElementById("o1-arrow").textContent = step.arrow;
+      document.getElementById("o1-step").innerHTML = `<strong>Step ${o1Index + 1} of ${o1Steps.length}</strong><br>${step.text}`;
+      document.getElementById("o1-progress").style.width = `${(o1Index / (o1Steps.length - 1)) * 100}%`;
+      document.getElementById("o1-progress-label").textContent = `Iteration ${o1Index} of ${o1Steps.length - 1}`;
+      updateSortSummary();
+    }
+
+    function renderONSort() {
+      const step = onSteps[onIndex];
+      const extra = step.copy.length;
+      renderCellRow("on-original", sortBase, "original", step.highlightOriginal, "");
+      renderCellRow("on-copy", step.copy, "copy", step.highlightCopy, "[]");
+      renderCellRow("on-memory-original", sortBase, "original", [], "");
+      renderCellRow("on-memory-copy", step.copy, "copy", step.highlightCopy, "[]");
+      document.getElementById("on-arrow").textContent = step.arrow;
+      document.getElementById("on-step").innerHTML = `<strong>Step ${onIndex + 1} of ${onSteps.length}</strong><br>${step.text}`;
+      document.getElementById("on-copy-cells").textContent = `${extra} / 4 cells`;
+      document.getElementById("on-total").textContent = String(4 + extra);
+      document.getElementById("on-extra").textContent = String(extra);
+      document.getElementById("on-progress").style.width = `${(onIndex / (onSteps.length - 1)) * 100}%`;
+      document.getElementById("on-progress-label").textContent = `Iteration ${onIndex} of ${onSteps.length - 1}`;
+      updateSortSummary();
+    }
+
+    function updateSortSummary() {
+      const summary = document.getElementById("sort-summary");
+      const finished = o1Index === o1Steps.length - 1 || onIndex === onSteps.length - 1;
+      summary.classList.toggle("show", finished);
+    }
+
+    function stopO1Auto() {
+      if (o1Timer) clearInterval(o1Timer);
+      o1Timer = null;
+      document.getElementById("o1-play").textContent = "Auto Play";
+    }
+
+    function stopONAuto() {
+      if (onTimer) clearInterval(onTimer);
+      onTimer = null;
+      document.getElementById("on-play").textContent = "Auto Play";
+    }
+
+    document.getElementById("o1-prev").addEventListener("click", () => {
+      stopO1Auto();
+      o1Index = Math.max(0, o1Index - 1);
+      renderO1Sort();
+    });
+
+    document.getElementById("o1-next").addEventListener("click", () => {
+      stopO1Auto();
+      o1Index = Math.min(o1Steps.length - 1, o1Index + 1);
+      renderO1Sort();
+    });
+
+    document.getElementById("o1-reset").addEventListener("click", () => {
+      stopO1Auto();
+      o1Index = 0;
+      renderO1Sort();
+    });
+
+    document.getElementById("o1-play").addEventListener("click", () => {
+      if (o1Timer) {
+        stopO1Auto();
+        return;
+      }
+      document.getElementById("o1-play").textContent = "Pause";
+      o1Timer = setInterval(() => {
+        if (o1Index >= o1Steps.length - 1) {
+          stopO1Auto();
+          return;
+        }
+        o1Index += 1;
+        renderO1Sort();
+      }, 900);
+    });
+
+    document.getElementById("on-prev").addEventListener("click", () => {
+      stopONAuto();
+      onIndex = Math.max(0, onIndex - 1);
+      renderONSort();
+    });
+
+    document.getElementById("on-next").addEventListener("click", () => {
+      stopONAuto();
+      onIndex = Math.min(onSteps.length - 1, onIndex + 1);
+      renderONSort();
+    });
+
+    document.getElementById("on-reset").addEventListener("click", () => {
+      stopONAuto();
+      onIndex = 0;
+      renderONSort();
+    });
+
+    document.getElementById("on-play").addEventListener("click", () => {
+      if (onTimer) {
+        stopONAuto();
+        return;
+      }
+      document.getElementById("on-play").textContent = "Pause";
+      onTimer = setInterval(() => {
+        if (onIndex >= onSteps.length - 1) {
+          stopONAuto();
+          return;
+        }
+        onIndex += 1;
+        renderONSort();
+      }, 900);
+    });
+
+    renderO1Sort();
+    renderONSort();
+
+    /* ============================================================
+       Savitch guided explanation
+       ============================================================ */
+    const savStageButtons = document.getElementById("sav-stage-buttons");
+    const savMainSvg = document.getElementById("sav-main-svg");
+    const savProofTiles = document.getElementById("sav-proof-tiles");
+    const savExpanders = document.getElementById("sav-expanders");
+    const savReadout = document.getElementById("sav-readout");
+    let savStage = "problem";
+
+    const savStages = [
+      {
+        key: "problem",
+        label: "1. Problem",
+        readout: "A nondeterministic machine branches like a magical maze explorer with clones. Savitch asks whether a deterministic machine can simulate that branching without exponential memory.",
+        tiles: [
+          ["Magical explorer", "Branches into many paths at once."],
+          ["Normal explorer", "Explores one path at a time and reuses memory."]
+        ]
+      },
+      {
+        key: "theorem",
+        label: "2. Theorem",
+        readout: "The theorem says NSPACE(f(n)) is contained in SPACE(f(n)^2). The deterministic simulation may be slower, but the memory remains only squared.",
+        tiles: [
+          ["Formal statement", "NSPACE(f(n)) ⊆ SPACE(f(n)^2)."],
+          ["Plain English", "f(n) memory becomes about f(n)^2 memory."]
+        ]
+      },
+      {
+        key: "config",
+        label: "3. Configurations",
+        readout: "A configuration is the paused-video-game snapshot of the Turing machine: state, tape contents, and head position.",
+        tiles: [
+          ["Snapshot stores", "state + tape + head position"],
+          ["Graph idea", "Each snapshot becomes one node."]
+        ]
+      },
+      {
+        key: "canyield",
+        label: "4. CANYIELD",
+        readout: "CANYIELD(A, B, t) asks one simple reachability question: can A reach B within at most t steps?",
+        tiles: [
+          ["True example", "A reaches B in 3 steps, so CANYIELD(A,B,5) is true."],
+          ["False example", "A needs 9 steps, so CANYIELD(A,B,5) is false."]
+        ]
+      },
+      {
+        key: "midpoint",
+        label: "5. Midpoint",
+        readout: "To check A to B in 8 steps, guess a midpoint M, then check A to M in 4 steps and M to B in 4 steps.",
+        tiles: [
+          ["First half", "CANYIELD(A, M, 4)"],
+          ["Second half", "CANYIELD(M, B, 4)"]
+        ]
+      },
+      {
+        key: "space",
+        label: "6. Space",
+        readout: "A configuration uses about f(n) space. Each active recursive level stores one configuration, so the space is roughly f(n) times f(n), which is f(n)^2.",
+        tiles: [
+          ["Per level", "One configuration uses O(f(n)) space."],
+          ["Main idea", "The deterministic machine reuses memory while it explores."]
+        ]
+      }
+    ];
+
+    function setupSavitchStages() {
+      savStageButtons.innerHTML = "";
+      savStages.forEach((stage) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice" + (stage.key === savStage ? " active" : "");
+        button.textContent = stage.label;
+        button.addEventListener("click", () => {
+          savStage = stage.key;
+          renderSavitchGuided();
+        });
+        savStageButtons.appendChild(button);
+      });
+    }
+
+    function renderSavitchGuided() {
+      setupSavitchStages();
+      const stage = savStages.find((item) => item.key === savStage);
+      savProofTiles.innerHTML = stage.tiles.map((tile) => `<div class="proof-tile"><b>${tile[0]}</b>${tile[1]}</div>`).join("");
+      savReadout.innerHTML = `<strong>${stage.label}</strong><br>${stage.readout}`;
+      savMainSvg.innerHTML = savSvgForStage(savStage);
+      savExpanders.innerHTML = `
+        <details ${savStage === "space" ? "open" : ""}>
+          <summary>Why memory stays polynomial</summary>
+          <p>The deterministic machine may spend much more time trying possibilities, but it does not keep every possibility in memory. It stores the active recursive path, then reuses that memory for the next path.</p>
+        </details>
+        <details ${savStage === "theorem" ? "open" : ""}>
+          <summary>Why polynomial stays polynomial</summary>
+          <p>If f(n) = n<sup>3</sup>, then f(n)<sup>2</sup> = n<sup>6</sup>. Since n<sup>6</sup> is still polynomial, PSPACE and NPSPACE are equal.</p>
+        </details>
+        <details ${savStage === "midpoint" ? "open" : ""}>
+          <summary>What recursion is doing</summary>
+          <p>The algorithm asks the same kind of CANYIELD question again on smaller step limits. It reuses the same work area after each branch finishes.</p>
+        </details>
+      `;
+    }
+
+    function savSvgForStage(stage) {
+      if (stage === "problem") return savProblemSvg();
+      if (stage === "theorem") return savTheoremSvg();
+      if (stage === "config") return savConfigSvg();
+      if (stage === "canyield") return savCanYieldSvg();
+      if (stage === "midpoint") return savMidpointSvg();
+      return savSpaceSvg();
+    }
+
+    function savProblemSvg() {
+      return `
+        <text x="30" y="34" fill="#1d4ed8" font-size="18" font-weight="800">Maze analogy: branching choices vs one-path simulation</text>
+        <rect x="48" y="74" width="280" height="210" rx="16" fill="#eff6ff" stroke="#2563eb" stroke-width="2"></rect>
+        <rect x="432" y="74" width="280" height="210" rx="16" fill="#ffffff" stroke="#94a3b8" stroke-width="2"></rect>
+        <text x="188" y="108" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="800">Nondeterministic</text>
+        <text x="572" y="108" text-anchor="middle" fill="#334155" font-size="16" font-weight="800">Deterministic</text>
+        <circle cx="188" cy="156" r="18" fill="#2563eb"></circle>
+        <text x="188" y="162" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800">S</text>
+        <line x1="188" y1="176" x2="118" y2="232" stroke="#2563eb" stroke-width="3"></line>
+        <line x1="188" y1="176" x2="188" y2="232" stroke="#2563eb" stroke-width="3"></line>
+        <line x1="188" y1="176" x2="258" y2="232" stroke="#2563eb" stroke-width="3"></line>
+        <text x="188" y="268" text-anchor="middle" fill="#475569" font-size="13">Clones explore all branches.</text>
+        <circle cx="572" cy="156" r="18" fill="#2563eb"></circle>
+        <text x="572" y="162" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800">S</text>
+        <path d="M572 178 C510 208, 520 245, 570 260 C625 246, 635 210, 582 190" fill="none" stroke="#2563eb" stroke-width="3"></path>
+        <text x="572" y="292" text-anchor="middle" fill="#475569" font-size="13">One path at a time; memory is reused.</text>
+      `;
+    }
+
+    function savTheoremSvg() {
+      return `
+        <text x="30" y="42" fill="#1d4ed8" font-size="18" font-weight="800">Savitch's theorem</text>
+        <rect x="70" y="88" width="270" height="96" rx="16" fill="#ffffff" stroke="#2563eb" stroke-width="2"></rect>
+        <text x="205" y="126" text-anchor="middle" fill="#172033" font-size="18" font-weight="800">NSPACE(f(n))</text>
+        <text x="205" y="156" text-anchor="middle" fill="#64748b" font-size="14">branching machine memory</text>
+        <text x="380" y="148" text-anchor="middle" fill="#1d4ed8" font-size="32">⊆</text>
+        <rect x="420" y="88" width="270" height="96" rx="16" fill="#eff6ff" stroke="#2563eb" stroke-width="2"></rect>
+        <text x="555" y="126" text-anchor="middle" fill="#172033" font-size="18" font-weight="800">SPACE(f(n)²)</text>
+        <text x="555" y="156" text-anchor="middle" fill="#64748b" font-size="14">deterministic simulation memory</text>
+        <text x="80" y="240" fill="#475569" font-size="15">The price is a square in space, not an exponential explosion in space.</text>
+      `;
+    }
+
+    function savConfigSvg() {
+      return `
+        <text x="30" y="36" fill="#1d4ed8" font-size="18" font-weight="800">Configuration = paused machine snapshot</text>
+        <rect x="70" y="78" width="620" height="178" rx="16" fill="#ffffff" stroke="#2563eb" stroke-width="2"></rect>
+        <rect x="112" y="126" width="118" height="62" rx="12" fill="#eff6ff" stroke="#93c5fd"></rect>
+        <text x="171" y="162" text-anchor="middle" fill="#1d4ed8" font-size="15" font-weight="800">state</text>
+        <rect x="278" y="126" width="170" height="62" rx="12" fill="#eff6ff" stroke="#93c5fd"></rect>
+        <text x="363" y="162" text-anchor="middle" fill="#1d4ed8" font-size="15" font-weight="800">tape contents</text>
+        <rect x="496" y="126" width="150" height="62" rx="12" fill="#eff6ff" stroke="#93c5fd"></rect>
+        <text x="571" y="162" text-anchor="middle" fill="#1d4ed8" font-size="15" font-weight="800">head position</text>
+        <text x="380" y="230" text-anchor="middle" fill="#475569" font-size="14">A configuration contains everything needed to continue the computation.</text>
+      `;
+    }
+
+    function savCanYieldSvg() {
+      return `
+        <text x="30" y="36" fill="#1d4ed8" font-size="18" font-weight="800">CANYIELD(A, B, t) is a yes/no question</text>
+        <circle cx="110" cy="145" r="30" fill="#2563eb"></circle>
+        <text x="110" y="153" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">A</text>
+        <circle cx="300" cy="145" r="30" fill="#dbeafe" stroke="#2563eb" stroke-width="2"></circle>
+        <text x="300" y="153" text-anchor="middle" fill="#1d4ed8" font-size="18" font-weight="800">C</text>
+        <circle cx="490" cy="145" r="30" fill="#dbeafe" stroke="#2563eb" stroke-width="2"></circle>
+        <text x="490" y="153" text-anchor="middle" fill="#1d4ed8" font-size="18" font-weight="800">D</text>
+        <circle cx="650" cy="145" r="30" fill="#16a34a"></circle>
+        <text x="650" y="153" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">B</text>
+        <line x1="140" y1="145" x2="270" y2="145" stroke="#2563eb" stroke-width="3"></line>
+        <line x1="330" y1="145" x2="460" y2="145" stroke="#2563eb" stroke-width="3"></line>
+        <line x1="520" y1="145" x2="620" y2="145" stroke="#2563eb" stroke-width="3"></line>
+        <text x="380" y="230" text-anchor="middle" fill="#475569" font-size="15">If t = 5, A can reach B in time. If t = 2, it cannot.</text>
+      `;
+    }
+
+    function savMidpointSvg() {
+      return `
+        <text x="30" y="34" fill="#1d4ed8" font-size="18" font-weight="800">Midpoint recursion</text>
+        <circle cx="380" cy="76" r="28" fill="#2563eb"></circle>
+        <text x="380" y="82" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">A→B,8</text>
+        <line x1="360" y1="98" x2="220" y2="170" stroke="#2563eb" stroke-width="3"></line>
+        <line x1="400" y1="98" x2="540" y2="170" stroke="#2563eb" stroke-width="3"></line>
+        <circle cx="220" cy="196" r="34" fill="#dbeafe" stroke="#2563eb" stroke-width="2"></circle>
+        <text x="220" y="202" text-anchor="middle" fill="#1d4ed8" font-size="13" font-weight="800">A→M,4</text>
+        <circle cx="540" cy="196" r="34" fill="#dbeafe" stroke="#2563eb" stroke-width="2"></circle>
+        <text x="540" y="202" text-anchor="middle" fill="#1d4ed8" font-size="13" font-weight="800">M→B,4</text>
+        <text x="380" y="286" text-anchor="middle" fill="#475569" font-size="15">Guess M, then solve two smaller CANYIELD questions.</text>
+      `;
+    }
+
+    function savSpaceSvg() {
+      return `
+        <text x="30" y="34" fill="#1d4ed8" font-size="18" font-weight="800">Why the space is O(f(n)²)</text>
+        <rect x="70" y="82" width="150" height="70" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"></rect>
+        <text x="145" y="113" text-anchor="middle" fill="#1d4ed8" font-size="14" font-weight="800">one level</text>
+        <text x="145" y="136" text-anchor="middle" fill="#475569" font-size="13">O(f(n))</text>
+        <text x="250" y="126" fill="#64748b" font-size="26">×</text>
+        <rect x="295" y="82" width="180" height="70" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"></rect>
+        <text x="385" y="113" text-anchor="middle" fill="#1d4ed8" font-size="14" font-weight="800">number of levels</text>
+        <text x="385" y="136" text-anchor="middle" fill="#475569" font-size="13">O(f(n))</text>
+        <text x="505" y="126" fill="#64748b" font-size="26">=</text>
+        <rect x="550" y="82" width="150" height="70" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"></rect>
+        <text x="625" y="113" text-anchor="middle" fill="#166534" font-size="14" font-weight="800">total space</text>
+        <text x="625" y="136" text-anchor="middle" fill="#166534" font-size="13">O(f(n)²)</text>
+        <text x="70" y="224" fill="#475569" font-size="15">The simulation may take much more time, but it reuses memory.</text>
+        <text x="70" y="254" fill="#166534" font-size="15" font-weight="800">Key idea: polynomial memory is preserved.</text>
+      `;
+    }
+
+    renderSavitchGuided();
+
+    /* ============================================================
+       CANYIELD recursive visualization
+       ============================================================ */
+    const cyTree = document.getElementById("cy-tree");
+    const cyStack = document.getElementById("cy-stack");
+    const cyNote = document.getElementById("cy-note");
+    const cyNext = document.getElementById("cy-next");
+    const cyPrev = document.getElementById("cy-prev");
+    const cyReset = document.getElementById("cy-reset");
+    let cyStep = 0;
+
+    const cyStates = [
+      {
+        active: "A,B,4",
+        levels: [[{ label: "A -> B", steps: 4, key: "A,B,4" }]],
+        stack: ["CANYIELD(A,B,4)"],
+        note: "Start with one question: can A reach B in at most 4 steps?"
+      },
+      {
+        active: "A,F,2",
+        split: "Choose midpoint F, then split into two smaller questions.",
+        levels: [
+          [{ label: "A -> B", steps: 4, key: "A,B,4" }],
+          [{ label: "A -> F", steps: 2, key: "A,F,2" }, { label: "F -> B", steps: 2, key: "F,B,2" }]
+        ],
+        stack: ["CANYIELD(A,B,4)", "CANYIELD(A,F,2)"],
+        note: "The midpoint is F because the path A -> C -> F -> D -> B has F halfway between A and B."
+      },
+      {
+        active: "A,C,1",
+        split: "Recursively split both sides into four 1-step questions.",
+        levels: [
+          [{ label: "A -> B", steps: 4, key: "A,B,4" }],
+          [{ label: "A -> F", steps: 2, key: "A,F,2" }, { label: "F -> B", steps: 2, key: "F,B,2" }],
+          [{ label: "A -> C", steps: 1, key: "A,C,1" }, { label: "C -> F", steps: 1, key: "C,F,1" }, { label: "F -> D", steps: 1, key: "F,D,1" }, { label: "D -> B", steps: 1, key: "D,B,1" }]
+        ],
+        stack: ["CANYIELD(A,B,4)", "CANYIELD(A,F,2)", "CANYIELD(A,C,1)"],
+        note: "The stack stores the active calls only. It is not storing the whole search tree."
+      },
+      {
+        active: "C,F,1",
+        split: "The call A -> C returns, then the stack reuses that space for C -> F.",
+        levels: [
+          [{ label: "A -> B", steps: 4, key: "A,B,4" }],
+          [{ label: "A -> F", steps: 2, key: "A,F,2" }, { label: "F -> B", steps: 2, key: "F,B,2" }],
+          [{ label: "A -> C", steps: 1, key: "A,C,1", done: true }, { label: "C -> F", steps: 1, key: "C,F,1" }]
+        ],
+        stack: ["CANYIELD(A,B,4)", "CANYIELD(A,F,2)", "CANYIELD(C,F,1)"],
+        note: "Finished calls are removed. The next small call uses the same memory area."
+      },
+      {
+        active: "F,D,1",
+        split: "The left half is done, so split the right side through midpoint D.",
+        levels: [
+          [{ label: "A -> B", steps: 4, key: "A,B,4" }],
+          [{ label: "A -> F", steps: 2, key: "A,F,2", done: true }, { label: "F -> B", steps: 2, key: "F,B,2" }],
+          [{ label: "A -> C", steps: 1, key: "A,C,1", done: true }, { label: "C -> F", steps: 1, key: "C,F,1", done: true }, { label: "F -> D", steps: 1, key: "F,D,1" }, { label: "D -> B", steps: 1, key: "D,B,1" }]
+        ],
+        stack: ["CANYIELD(A,B,4)", "CANYIELD(F,B,2)", "CANYIELD(F,D,1)"],
+        note: "Now the algorithm works on F -> B. It chooses midpoint D and again asks one-step questions."
+      },
+      {
+        active: "D,B,1",
+        split: "F -> D returns, then the stack reuses that space for D -> B.",
+        levels: [
+          [{ label: "A -> B", steps: 4, key: "A,B,4" }],
+          [{ label: "A -> F", steps: 2, key: "A,F,2", done: true }, { label: "F -> B", steps: 2, key: "F,B,2" }],
+          [{ label: "A -> C", steps: 1, key: "A,C,1", done: true }, { label: "C -> F", steps: 1, key: "C,F,1", done: true }, { label: "F -> D", steps: 1, key: "F,D,1", done: true }, { label: "D -> B", steps: 1, key: "D,B,1" }]
+        ],
+        stack: ["CANYIELD(A,B,4)", "CANYIELD(F,B,2)", "CANYIELD(D,B,1)"],
+        note: "Again, the stack contains only the active recursive path."
+      },
+      {
+        active: "",
+        split: "All smaller calls returned true.",
+        levels: [
+          [{ label: "A -> B", steps: 4, key: "A,B,4", done: true }],
+          [{ label: "A -> F", steps: 2, key: "A,F,2", done: true }, { label: "F -> B", steps: 2, key: "F,B,2", done: true }],
+          [{ label: "A -> C", steps: 1, key: "A,C,1", done: true }, { label: "C -> F", steps: 1, key: "C,F,1", done: true }, { label: "F -> D", steps: 1, key: "F,D,1", done: true }, { label: "D -> B", steps: 1, key: "D,B,1", done: true }]
+        ],
+        stack: [],
+        note: "The whole question returns true. The important space lesson is that the algorithm reused stack memory instead of storing the full path or full tree."
+      }
+    ];
+
+    function renderCyTree() {
+      const state = cyStates[cyStep];
+      cyTree.innerHTML = state.levels.map((level, index) => {
+        const cards = level.map((item) => {
+          const classes = ["cy-card"];
+          if (item.key === state.active) classes.push("active");
+          if (item.done) classes.push("finished");
+          return `<div class="${classes.join(" ")}"><b>${item.label}</b><span>${item.steps} step${item.steps === 1 ? "" : "s"}</span></div>`;
+        }).join("");
+        const split = index > 0 ? `<div class="cy-split">split</div>` : "";
+        return `${split}<div class="cy-level">${cards}</div>`;
+      }).join("");
+      cyStack.innerHTML = state.stack.length
+        ? state.stack.map((call, index) => `<div class="stack-item ${index === state.stack.length - 1 ? "active" : ""}">${call}</div>`).join("")
+        : `<div class="stack-item">empty: all calls returned</div>`;
+      cyNote.innerHTML = `<strong>Step ${cyStep + 1} of ${cyStates.length}</strong><br>${state.split ? state.split + "<br>" : ""}${state.note}`;
+    }
+
+    cyNext.addEventListener("click", () => {
+      cyStep = Math.min(cyStates.length - 1, cyStep + 1);
+      renderCyTree();
+    });
+    cyPrev.addEventListener("click", () => {
+      cyStep = Math.max(0, cyStep - 1);
+      renderCyTree();
+    });
+    cyReset.addEventListener("click", () => {
+      cyStep = 0;
+      renderCyTree();
+    });
+    renderCyTree();
+
+    /* ============================================================
+       Generalized Geography game
+       ============================================================ */
+    const geoBoard = document.getElementById("geo-board");
+    const geoMapSelect = document.getElementById("geo-map");
+    const geoNew = document.getElementById("geo-new");
+    const geoPlayer = document.getElementById("geo-player");
+    const geoToken = document.getElementById("geo-token");
+    const geoVisited = document.getElementById("geo-visited");
+    const geoReadout = document.getElementById("geo-readout");
+    const geoMaps = [
+      { nodes: { S: [80, 190], A: [235, 105], B: [235, 275], C: [410, 190], D: [590, 105], E: [590, 275] }, edges: [["S", "A"], ["S", "B"], ["A", "C"], ["B", "C"], ["C", "D"], ["C", "E"], ["D", "E"]] },
+      { nodes: { S: [90, 190], A: [255, 110], B: [255, 270], C: [435, 190], D: [610, 190] }, edges: [["S", "A"], ["S", "B"], ["A", "C"], ["B", "C"], ["C", "D"]] },
+      { nodes: { S: [70, 190], A: [205, 95], B: [205, 285], C: [350, 75], D: [350, 190], E: [350, 305], F: [515, 190], G: [670, 190] }, edges: [["S", "A"], ["S", "B"], ["A", "C"], ["A", "D"], ["B", "D"], ["B", "E"], ["C", "F"], ["D", "F"], ["E", "F"], ["F", "G"]] }
+    ];
+    let geo = {};
+
+    function legalMoves(vertex, visited) {
+      return geo.map.edges.filter(([a, b]) => a === vertex && !visited.has(b)).map(([, b]) => b);
+    }
+
+    function bestMove(vertex, visited, memo = new Map()) {
+      const key = vertex + "|" + [...visited].sort().join(",");
+      if (memo.has(key)) return memo.get(key);
+      const moves = legalMoves(vertex, visited);
+      if (!moves.length) {
+        const res = { win: false, move: null };
+        memo.set(key, res);
+        return res;
+      }
+      for (const move of moves) {
+        const next = new Set(visited);
+        next.add(move);
+        if (!bestMove(move, next, memo).win) {
+          const res = { win: true, move };
+          memo.set(key, res);
+          return res;
+        }
+      }
+      const res = { win: false, move: moves[0] };
+      memo.set(key, res);
+      return res;
+    }
+
+    function renderGeo() {
+      let markup = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"></path></marker></defs>`;
+      geo.map.edges.forEach(([a, b]) => {
+        const p = geo.map.nodes[a], q = geo.map.nodes[b];
+        const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+        const legal = geo.turn === "human" && a === geo.current && !geo.visited.has(b) && !geo.over;
+        markup += `<line x1="${p[0] + ux * 30}" y1="${p[1] + uy * 30}" x2="${q[0] - ux * 33}" y2="${q[1] - uy * 33}" stroke="${legal ? "#2563eb" : "#94a3b8"}" stroke-width="${legal ? 3 : 1.6}" marker-end="url(#arrow)"></line>`;
+      });
+      Object.entries(geo.map.nodes).forEach(([name, p]) => {
+        const visited = geo.visited.has(name);
+        const current = geo.current === name;
+        const legal = geo.turn === "human" && legalMoves(geo.current, geo.visited).includes(name) && !geo.over;
+        const fill = current ? "#2563eb" : legal ? "#dbeafe" : visited ? "#e2e8f0" : "#ffffff";
+        const stroke = legal || current ? "#1d4ed8" : "#64748b";
+        markup += `<circle class="geo-node" data-node="${name}" cx="${p[0]}" cy="${p[1]}" r="28" fill="${fill}" stroke="${stroke}" stroke-width="${legal || current ? 3 : 1.5}" style="cursor:${legal ? "pointer" : "default"}"></circle>`;
+        markup += `<text x="${p[0]}" y="${p[1] + 6}" text-anchor="middle" fill="${current ? "#ffffff" : "#172033"}" font-size="16" font-weight="800" pointer-events="none">${name}</text>`;
+      });
+      geoBoard.innerHTML = markup;
+      geoBoard.querySelectorAll(".geo-node").forEach((node) => node.addEventListener("click", () => humanMove(node.dataset.node)));
+      geoPlayer.textContent = geo.over ? "Game over" : geo.turn === "human" ? "You" : "Computer";
+      geoToken.textContent = geo.current;
+      geoVisited.textContent = "{" + [...geo.visited].join(", ") + "}";
+    }
+
+    function setGeoReadout(html) {
+      geoReadout.innerHTML = html;
+    }
+
+    function finishGame(loser) {
+      geo.over = true;
+      renderGeo();
+      setGeoReadout(`<strong>${loser === "human" ? "Computer" : "You"} win.</strong><br>The losing player has no legal outgoing move to an unvisited vertex.`);
+    }
+
+    function humanMove(target) {
+      if (geo.over || geo.turn !== "human") return;
+      if (!legalMoves(geo.current, geo.visited).includes(target)) return;
+      geo.current = target;
+      geo.visited.add(target);
+      if (!legalMoves(geo.current, geo.visited).length) return finishGame("computer");
+      geo.turn = "computer";
+      renderGeo();
+      setGeoReadout(`<strong>You moved to ${target}.</strong><br>The computer now searches the game tree recursively and picks a move.`);
+      setTimeout(computerMove, 650);
+    }
+
+    function computerMove() {
+      const move = bestMove(geo.current, geo.visited).move;
+      if (!move) return finishGame("computer");
+      geo.current = move;
+      geo.visited.add(move);
+      if (!legalMoves(geo.current, geo.visited).length) return finishGame("human");
+      geo.turn = "human";
+      renderGeo();
+      setGeoReadout(`<strong>Computer moved to ${move}.</strong><br>Your legal moves are highlighted. The visited set stores the current path, which is why the space use is polynomial.`);
+    }
+
+    function resetGeo() {
+      geo = { map: geoMaps[Number(geoMapSelect.value)], current: "S", visited: new Set(["S"]), turn: "human", over: false };
+      renderGeo();
+      setGeoReadout("<strong>Your turn.</strong><br>Move the token along a highlighted arrow. You cannot revisit vertices.");
+    }
+
+    geoNew.addEventListener("click", resetGeo);
+    geoMapSelect.addEventListener("change", resetGeo);
+    resetGeo();
+
+    /* ============================================================
+       Big picture tool
+       ============================================================ */
+    const classDiagram = document.getElementById("class-diagram");
+    const classButtons = document.getElementById("class-buttons");
+    const classReadout = document.getElementById("class-readout");
+    const problemBank = document.getElementById("problem-bank");
+    const dragReadout = document.getElementById("drag-readout");
+    const quizOptions = document.getElementById("quiz-options");
+    const quizFeedback = document.getElementById("quiz-feedback");
+    let activeClass = "PSPACE";
+    const classText = {
+      P: "P means decidable in polynomial time. These problems are also in PSPACE.",
+      NP: "NP means solutions can be verified in polynomial time. NP is contained in PSPACE.",
+      PSPACE: "PSPACE means decidable using polynomial space. Savitch gives PSPACE = NPSPACE.",
+      EXPTIME: "EXPTIME means decidable in exponential time. PSPACE is contained in EXPTIME.",
+      EXPSPACE: "EXPSPACE means decidable using exponential space. It contains EXPTIME."
+    };
+
+    function renderClassTool() {
+      const classes = ["P", "NP", "PSPACE", "EXPTIME", "EXPSPACE"];
+      let markup = "";
+      classes.forEach((name, i) => {
+        const x = 34 + i * 142;
+        const active = name === activeClass;
+        markup += `<rect x="${x}" y="${70 - i * 8}" width="120" height="${70 + i * 16}" rx="14" fill="${active ? "#dbeafe" : "#ffffff"}" stroke="#2563eb" stroke-width="${active ? 3 : 1.5}"></rect>`;
+        markup += `<text x="${x + 60}" y="132" text-anchor="middle" fill="#1d4ed8" font-size="17" font-weight="800">${name}</text>`;
+        if (i < classes.length - 1) markup += `<text x="${x + 128}" y="135" fill="#64748b" font-size="22">⊆</text>`;
+      });
+      markup += `<text x="30" y="230" fill="#64748b" font-size="14">P ⊆ NP ⊆ PSPACE ⊆ EXPTIME ⊆ EXPSPACE</text>`;
+      classDiagram.innerHTML = markup;
+      classButtons.innerHTML = "";
+      classes.forEach((name) => {
+        const button = document.createElement("button");
+        button.className = "choice" + (name === activeClass ? " active" : "");
+        button.type = "button";
+        button.textContent = name;
+        button.addEventListener("click", () => { activeClass = name; renderClassTool(); });
+        classButtons.appendChild(button);
+      });
+      classReadout.innerHTML = `<strong>${activeClass}</strong><br>${classText[activeClass]}`;
+    }
+
+    const problems = [
+      { name: "TQBF", target: "PSPACE-complete" },
+      { name: "Generalized Geography", target: "PSPACE-complete" },
+      { name: "Bounded Generalized Chess", target: "PSPACE-complete" },
+      { name: "Bounded Go", target: "PSPACE-complete" },
+      { name: "Sorting", target: "P" },
+      { name: "Exponential-space tiling", target: "EXPSPACE-complete" }
+    ];
+
+    function setupDrag() {
+      problems.forEach((problem) => {
+        const card = document.createElement("span");
+        card.className = "drag-card";
+        card.draggable = true;
+        card.textContent = problem.name;
+        card.dataset.target = problem.target;
+        card.addEventListener("dragstart", (event) => {
+          event.dataTransfer.setData("text/plain", problem.name + "|" + problem.target);
+        });
+        problemBank.appendChild(card);
+      });
+      document.querySelectorAll(".drop-zone").forEach((zone) => {
+        zone.addEventListener("dragover", (event) => event.preventDefault());
+        zone.addEventListener("drop", (event) => {
+          event.preventDefault();
+          const [name, target] = event.dataTransfer.getData("text/plain").split("|");
+          const good = zone.dataset.class === target;
+          zone.classList.remove("good", "bad");
+          zone.classList.add(good ? "good" : "bad");
+          dragReadout.innerHTML = `<strong>${good ? "Correct" : "Try again"}</strong><br>${name} belongs in ${target}.`;
+          if (good) {
+            const moved = [...problemBank.querySelectorAll(".drag-card")].find((item) => item.textContent === name);
+            if (moved) zone.appendChild(moved);
+          }
+        });
+      });
+    }
+
+    function setupQuiz() {
+      const options = [
+        { text: "PSPACE = NPSPACE", ok: true },
+        { text: "P = NP", ok: false },
+        { text: "Every PSPACE problem uses constant memory", ok: false }
+      ];
+      options.forEach((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = option.text;
+        button.addEventListener("click", () => {
+          quizOptions.querySelectorAll("button").forEach((b) => b.classList.remove("correct", "wrong"));
+          button.classList.add(option.ok ? "correct" : "wrong");
+          quizFeedback.textContent = option.ok ? "Correct. Savitch's theorem implies nondeterministic polynomial space equals deterministic polynomial space." : "Not quite. Savitch is about space, not proving P = NP or constant memory.";
+        });
+        quizOptions.appendChild(button);
+      });
+    }
+
+    renderClassTool();
+    setupDrag();
+    setupQuiz();
+  </script>
+</body>
+</html>
